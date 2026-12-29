@@ -263,6 +263,7 @@
     .badge-pre { background: #16a34a; color: #fff; }
     .badge-cross { background: #7c3aed; color: #fff; }
     .badge-peer { background: #0284c7; color: #fff; }
+    .badge-high { background: #0d9488; color: #fff; }
     .badge-watch { background: #d97706; color: #fff; }
     .badge-none { background: #e2e8f0; color: #475569; }
     .badge-warn { background: #dc2626; color: #fff; margin-left: 4px; }
@@ -339,10 +340,12 @@
   </div>
 
   <div class="controls-row">
-    <button class="tab-btn active" data-mode="READY" onclick="setMode('READY', this)">Ready To Trade</button>
-    <button class="tab-btn" data-mode="PRE_ER" onclick="setMode('PRE_ER', this)">Pre-ER (~2W)</button>
+    <button class="tab-btn active" data-mode="READY" onclick="setMode('READY', this)">Ready / Watch / &gt;70</button>
+    <button class="tab-btn" data-mode="SCORE70" onclick="setMode('SCORE70', this)">Score &gt; 70</button>
+    <button class="tab-btn" data-mode="PRE_ER" onclick="setMode('PRE_ER', this)">Pre-ER (5-30d)</button>
     <button class="tab-btn" data-mode="CROSS_ER" onclick="setMode('CROSS_ER', this)">Cross-ER (Next-Q Put)</button>
     <button class="tab-btn" data-mode="PEER" onclick="setMode('PEER', this)">Peer Sympathy</button>
+    <button class="tab-btn" data-mode="WATCH" onclick="setMode('WATCH', this)">Watch</button>
     <button class="tab-btn" data-mode="ALL" onclick="setMode('ALL', this)">All Tickers</button>
 
     <div class="risk-group">
@@ -385,7 +388,8 @@
           <th data-sort="lots" onclick="sortTable('lots')" title="Recommended 100-Share Lots (capped by Max Risk $ AND Account Cash/Margin)">Lots</th>
           <th data-sort="capitalReq" onclick="sortTable('capitalReq')" title="Estimated Capital Required (Stock + ATM Put)">Capital$</th>
           <th class="col-group-divider" data-sort="maxRiskDollars" onclick="sortTable('maxRiskDollars')" title="Worst-case Max Loss $ for Recommended Lots">MaxRisk$</th>
-          <th data-sort="supplyPct" onclick="sortTable('supplyPct')" title="Room to Nearest Overhead Daily/Weekly Supply Zone (Short Call Target)">Supply%</th>
+          <th class="col-left" data-sort="supplyLabel" onclick="sortTable('supplyLabel')" title="Nearest Unmitigated Overhead Daily/Weekly Supply Zone (Exit / Short Call Target)">Supply</th>
+          <th data-sort="supplyPct" onclick="sortTable('supplyPct')" title="% Room to Nearest Overhead Daily/Weekly Supply Zone">Supply%</th>
           <th class="col-group-divider" data-sort="rrRatio" onclick="sortTable('rrRatio')" title="Reward-to-Risk Ratio (Supply% / EstPut%)">R:R</th>
           <th data-sort="ivPct" onclick="sortTable('ivPct')" title="Unusual Whales Current Implied Volatility %">IV%</th>
           <th data-sort="ivMinusRv" onclick="sortTable('ivMinusRv')" title="IV% minus Realized Vol% (Negative = Options Cheap vs Realized)">IV-RV</th>
@@ -493,6 +497,15 @@
       return isNaN(num) ? 0 : (num * 100).toFixed(1);
     }
 
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     async function fetchWithRetry(url, retries = 2, delay = 900) {
       for (let i = 0; i < retries; i++) {
         try {
@@ -553,7 +566,7 @@
         const diffToMon = (day === 0 ? -6 : 1 - day);
         const monday = new Date(d);
         monday.setDate(d.getDate() + diffToMon);
-        const key = monday.toISOString().slice(0, 10);
+        const key = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
         const existing = weekMap.get(key);
         if (!existing) {
           weekMap.set(key, {
@@ -603,11 +616,11 @@
           const zoneLow = Math.min(base.low, dep1.low);
           let mitigated = false;
           let touches = 0;
-          for (let j = i + 2; j < candles.length - 1; j++) {
+          for (let j = i + 3; j < candles.length; j++) {
             if (candles[j].close < zoneLow) { mitigated = true; break; }
             if (candles[j].low <= zoneHigh) touches++;
           }
-          if (!mitigated && touches <= 2 && zoneLow <= currentPrice * 1.05) {
+          if (!mitigated && touches <= 2) {
             demandZones.push({
               date: base.date,
               low: zoneLow,
@@ -629,11 +642,11 @@
           const zoneHigh = Math.max(base.high, dep1.high);
           let mitigated = false;
           let touches = 0;
-          for (let j = i + 2; j < candles.length - 1; j++) {
+          for (let j = i + 3; j < candles.length; j++) {
             if (candles[j].close > zoneHigh) { mitigated = true; break; }
             if (candles[j].high >= zoneLow) touches++;
           }
-          if (!mitigated && touches <= 2 && zoneLow >= currentPrice * 0.99) {
+          if (!mitigated && touches <= 2) {
             supplyZones.push({
               date: base.date,
               low: zoneLow,
@@ -714,22 +727,10 @@
       const weeklyZones = detectZones(weeklyCandles, wkAtrs, refPrice);
       const trendSupport = detectSwingTrendSupport(candles, atr14, refPrice);
 
-      // Pick nearest valid demand zones (highest zoneHigh that is <= refPrice + atr14)
-      const pickBestDemand = (zones) => {
-        const valid = zones
-          .filter(z => refPrice >= z.low - 0.35 * atr14 && refPrice <= z.high + 3.0 * atr14)
-          .sort((a, b) => Math.abs(refPrice - a.high) - Math.abs(refPrice - b.high));
-        return valid[0] || null;
-      };
-
-      const dailyDz = pickBestDemand(dailyZones.demandZones);
-      const weeklyDz = pickBestDemand(weeklyZones.demandZones);
-
-      // Nearest overhead supply zone (lowest zoneLow above refPrice)
-      const allSupply = [...dailyZones.supplyZones, ...weeklyZones.supplyZones]
-        .filter(z => z.low > refPrice * 1.005)
-        .sort((a, b) => a.low - b.low);
-      const nearestSupply = allSupply[0] || null;
+      const dailyDzs = dailyZones.demandZones.slice(-5);
+      const weeklyDzs = weeklyZones.demandZones.slice(-5);
+      const dailySzs = dailyZones.supplyZones.slice(-5).map(z => ({ ...z, tf: 'Day' }));
+      const weeklySzs = weeklyZones.supplyZones.slice(-5).map(z => ({ ...z, tf: 'Wk' }));
 
       // Compact last 91 closes -> 90 log returns for fast dynamic peer correlation
       const tail91 = candles.slice(-91);
@@ -750,10 +751,11 @@
         rsi14: rsi14 !== null ? parseFloat(rsi14.toFixed(1)) : null,
         high10d,
         wkTrend,
-        dailyDz,
-        weeklyDz,
+        dailyDzs,
+        weeklyDzs,
         trendSupport,
-        nearestSupply,
+        dailySzs,
+        weeklySzs,
         avgVol30,
         rvol,
         returns90
@@ -761,13 +763,13 @@
     }
 
     async function fetchOhlcvCached(ticker, latestPrice) {
-      const cacheKey = `Collar_ohlcv_${ticker}`;
+      const cacheKey = `Collar_ohlcv_v3_${ticker}`;
       const cached = await getCache(cacheKey);
       if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt)) {
         return cached.data;
       }
       try {
-        const json = await fetchWithRetry(`https://phx.unusualwhales.com/api/companies/${ticker}/get_historical_prices?limit=400`);
+        const json = await fetchWithRetry(`https://phx.unusualwhales.com/api/companies/${ticker}/get_historical_prices?limit=500`);
         if (json && Array.isArray(json.history) && json.history.length > 0) {
           const analyzed = analyzePriceAction(json.history, latestPrice);
           if (analyzed) {
@@ -940,17 +942,27 @@
       const ma50Ratio = erData.ma50 ? ((price - erData.ma50) / erData.ma50) * 100 : 0;
       const ma200Ratio = erData.ma200 ? ((price - erData.ma200) / erData.ma200) * 100 : 0;
 
+      const pickLiveDemand = (zones) => {
+        if (!zones || !zones.length || !atr14 || !price) return null;
+        const valid = zones
+          .filter(z => price >= z.low - 0.35 * atr14 && price <= z.high + 3.0 * atr14)
+          .sort((a, b) => Math.abs(price - a.high) - Math.abs(price - b.high));
+        return valid[0] || null;
+      };
+      const liveWeeklyDz = ohlcv ? pickLiveDemand(ohlcv.weeklyDzs) : null;
+      const liveDailyDz = ohlcv ? pickLiveDemand(ohlcv.dailyDzs) : null;
+
       const supportCandidates = [];
       if (ohlcv && atr14 > 0 && price > 0) {
-        if (ohlcv.weeklyDz) {
-          const d = (price - ohlcv.weeklyDz.high) / atr14;
-          const inZone = price >= ohlcv.weeklyDz.low - 0.25 * atr14 && d <= 1.0;
-          if (inZone) supportCandidates.push({ label: 'Wk DZ', distAtr: d, priority: 1, detail: `Weekly DZ $${ohlcv.weeklyDz.low.toFixed(2)}-$${ohlcv.weeklyDz.high.toFixed(2)} (${ohlcv.weeklyDz.date})` });
+        if (liveWeeklyDz) {
+          const d = (price - liveWeeklyDz.high) / atr14;
+          const inZone = price >= liveWeeklyDz.low - 0.25 * atr14 && d <= 1.0;
+          if (inZone) supportCandidates.push({ label: 'Wk DZ', distAtr: d, priority: 1, detail: `Weekly DZ $${liveWeeklyDz.low.toFixed(2)}-$${liveWeeklyDz.high.toFixed(2)} (${liveWeeklyDz.date})` });
         }
-        if (ohlcv.dailyDz) {
-          const d = (price - ohlcv.dailyDz.high) / atr14;
-          const inZone = price >= ohlcv.dailyDz.low - 0.25 * atr14 && d <= 1.0;
-          if (inZone) supportCandidates.push({ label: 'Day DZ', distAtr: d, priority: 2, detail: `Daily DZ $${ohlcv.dailyDz.low.toFixed(2)}-$${ohlcv.dailyDz.high.toFixed(2)} (${ohlcv.dailyDz.date})` });
+        if (liveDailyDz) {
+          const d = (price - liveDailyDz.high) / atr14;
+          const inZone = price >= liveDailyDz.low - 0.25 * atr14 && d <= 1.0;
+          if (inZone) supportCandidates.push({ label: 'Day DZ', distAtr: d, priority: 2, detail: `Daily DZ $${liveDailyDz.low.toFixed(2)}-$${liveDailyDz.high.toFixed(2)} (${liveDailyDz.date})` });
         }
         if (ohlcv.trendSupport) {
           supportCandidates.push({ label: 'Trendline', distAtr: ohlcv.trendSupport.distAtr, priority: 3, detail: `Rising Swing Lows (${ohlcv.trendSupport.date}) ~$${ohlcv.trendSupport.level.toFixed(2)}` });
@@ -973,8 +985,8 @@
       let fallbackDistAtr = 999;
       if (ohlcv && atr14 > 0 && price > 0) {
         const dists = [];
-        if (ohlcv.weeklyDz) dists.push((price - ohlcv.weeklyDz.high) / atr14);
-        if (ohlcv.dailyDz) dists.push((price - ohlcv.dailyDz.high) / atr14);
+        if (liveWeeklyDz) dists.push((price - liveWeeklyDz.high) / atr14);
+        if (liveDailyDz) dists.push((price - liveDailyDz.high) / atr14);
         if (erData.ma50 > 0) dists.push((price - erData.ma50) / atr14);
         if (erData.ma200 > 0) dists.push((price - erData.ma200) / atr14);
         if (dists.length) {
@@ -1022,19 +1034,19 @@
       const rsi14 = ohlcv ? ohlcv.rsi14 : null;
       const ivMinusRv = (erData.ivPct > 0 && erData.rvPct > 0) ? (erData.ivPct - erData.rvPct) : null;
 
-      const isPreErTiming = dte !== null && dte >= 10 && dte <= 28;
+      const isPreErTiming = dte !== null && dte >= 5 && dte <= 30;
       const isCrossErTiming = dte !== null && dte >= 1 && dte <= 21;
       const isPeerTiming = !!bestPeer;
 
       const preErReady = isPreErTiming && onSupport && trendOk && isLiquid;
-      const crossErReady = isCrossErTiming && onSupport && (erData.iv_rank <= 45 || (ivMinusRv !== null && ivMinusRv <= 2)) && isLiquid;
+      const crossErReady = isCrossErTiming && onSupport && isLiquid;
       const peerReady = isPeerTiming && onSupport && isLiquid;
 
       // Active put cost depends on mode/strategy
       const useCrossPut = (currentMode === 'CROSS_ER') || (currentMode !== 'PRE_ER' && !preErReady && !peerReady && crossErReady);
       const activePutPct = useCrossPut ? estPut2Pct : estPut1Pct;
 
-      // Risk-Capped & Cash-Capped Position Sizing
+      // Risk-Capped & Cash-Capped Position Sizing (informational only; never hides expensive puts)
       const maxRiskDollarsAllowed = accountSize * (maxRiskPct / 100);
       const maxLossPer100 = price * (activePutPct / 100) * 100;
       const riskLots = maxLossPer100 > 0 ? Math.floor(maxRiskDollarsAllowed / maxLossPer100) : 0;
@@ -1046,23 +1058,39 @@
       const maxRiskDollars = lots * maxLossPer100;
       const riskSizedOk = lots >= 1;
 
-      // Supply zone & Reward:Risk
-      const supplyPct = (ohlcv && ohlcv.nearestSupply && price > 0)
-        ? ((ohlcv.nearestSupply.low - price) / price) * 100
+      // Supply zones (Daily & Weekly) & Reward:Risk evaluated dynamically against live price
+      const liveDailySzList = (ohlcv && ohlcv.dailySzs && price > 0)
+        ? ohlcv.dailySzs.filter(z => z.high >= price && z.low >= price * 0.99).sort((a, b) => a.low - b.low)
+        : [];
+      const liveWeeklySzList = (ohlcv && ohlcv.weeklySzs && price > 0)
+        ? ohlcv.weeklySzs.filter(z => z.high >= price && z.low >= price * 0.99).sort((a, b) => a.low - b.low)
+        : [];
+      const nearestDailySupply = liveDailySzList[0] || null;
+      const nearestWeeklySupply = liveWeeklySzList[0] || null;
+      const nearestSupply = [...liveDailySzList, ...liveWeeklySzList].sort((a, b) => a.low - b.low)[0] || null;
+
+      const supplyPct = (nearestSupply && price > 0)
+        ? Math.max(0, ((nearestSupply.low - price) / price) * 100)
         : null;
       const rrRatio = (supplyPct !== null && activePutPct > 0) ? (supplyPct / activePutPct) : null;
+      const supplyLabel = nearestSupply
+        ? `${nearestSupply.tf || 'Day'} SZ $${nearestSupply.low.toFixed(1)}`
+        : '-';
+      const supplyDetailsParts = [];
+      if (nearestDailySupply && price > 0) {
+        const dPct = ((nearestDailySupply.low - price) / price) * 100;
+        supplyDetailsParts.push(`Daily SZ: $${nearestDailySupply.low.toFixed(2)}-$${nearestDailySupply.high.toFixed(2)} (${dPct >= 0 ? '+' : ''}${dPct.toFixed(1)}%, ${nearestDailySupply.date})`);
+      }
+      if (nearestWeeklySupply && price > 0) {
+        const wPct = ((nearestWeeklySupply.low - price) / price) * 100;
+        supplyDetailsParts.push(`Weekly SZ: $${nearestWeeklySupply.low.toFixed(2)}-$${nearestWeeklySupply.high.toFixed(2)} (${wPct >= 0 ? '+' : ''}${wPct.toFixed(1)}%, ${nearestWeeklySupply.date})`);
+      }
+      const supplyDetail = supplyDetailsParts.length > 0 ? supplyDetailsParts.join(' | ') : 'No overhead Daily/Weekly supply zone detected';
 
       // Ex-Dividend risk warning before target window
       const exDivDte = calcDte(erData.next_dividend_date);
       const targetWindowDays = useCrossPut ? dte2 : dte1;
       const hasExDivWarning = exDivDte !== null && exDivDte >= 0 && exDivDte <= targetWindowDays;
-
-      // Setup classification
-      let setupMode = 'NONE';
-      if (preErReady && riskSizedOk) setupMode = 'PRE-ER';
-      else if (peerReady && riskSizedOk) setupMode = 'PEER';
-      else if (crossErReady && riskSizedOk) setupMode = 'CROSS-ER';
-      else if ((isPreErTiming || isCrossErTiming || isPeerTiming) && (onSupport || Math.abs(fallbackDistAtr) <= 1.5)) setupMode = 'WATCH';
 
       // Conviction Score (0-100)
       let score = 0;
@@ -1086,6 +1114,18 @@
       if (rsi14 !== null && rsi14 > 68) score -= 12;
       if (hasExDivWarning) score -= 5;
       score = Math.max(0, Math.min(100, Math.round(score)));
+
+      // Setup classification (never filtered out by put expense / Lots=0)
+      const isWatch = !preErReady && !peerReady && !crossErReady &&
+        (isPreErTiming || isCrossErTiming || isPeerTiming) &&
+        (onSupport || Math.abs(fallbackDistAtr) <= 1.5);
+
+      let setupMode = 'NONE';
+      if (preErReady) setupMode = 'PRE-ER';
+      else if (peerReady) setupMode = 'PEER';
+      else if (crossErReady) setupMode = 'CROSS-ER';
+      else if (isWatch) setupMode = 'WATCH';
+      else if (score > 70) setupMode = 'SCORE70+';
 
       const t1 = item.t1;
       const t1Upside = (t1 && typeof t1 === 'object' && t1.price && price > 0)
@@ -1122,18 +1162,21 @@
         estPut1Pct,
         estPut2Pct,
         lots,
+        maxLossPer100,
         riskLots,
         capLots,
         capitalReq,
         maxRiskDollars,
+        supplyLabel,
         supplyPct,
-        supplyDetail: (ohlcv && ohlcv.nearestSupply) ? `Supply $${ohlcv.nearestSupply.low.toFixed(2)}-$${ohlcv.nearestSupply.high.toFixed(2)} (${ohlcv.nearestSupply.date})` : 'No nearby supply zone',
+        supplyDetail,
         rrRatio,
         hasExDivWarning,
         exDivDate: erData.next_dividend_date,
         preErReady,
         crossErReady,
         peerReady,
+        isWatch,
         riskSizedOk,
         setupMode,
         score,
@@ -1157,8 +1200,9 @@
       }
       if (entries.length < 2) return;
 
-      // Use common recent date grid from first large ticker
-      const refDates = Array.from(entries[0].map.keys()).slice(-90);
+      // Use common recent date grid from the ticker with the widest date coverage
+      const refEntry = entries.reduce((best, cur) => (cur.map.size > best.map.size ? cur : best), entries[0]);
+      const refDates = Array.from(refEntry.map.keys()).slice(-90);
       const D = refDates.length;
       if (D < 50) return;
 
@@ -1219,10 +1263,12 @@
 
     function matchesMode(row) {
       if (currentMode === 'ALL') return true;
-      if (currentMode === 'READY') return (row.preErReady || row.crossErReady || row.peerReady) && row.riskSizedOk;
+      if (currentMode === 'READY') return row.preErReady || row.crossErReady || row.peerReady || row.isWatch || row.score > 70;
+      if (currentMode === 'SCORE70') return row.score > 70;
       if (currentMode === 'PRE_ER') return row.preErReady;
       if (currentMode === 'CROSS_ER') return row.crossErReady;
       if (currentMode === 'PEER') return row.peerReady;
+      if (currentMode === 'WATCH') return row.setupMode === 'WATCH';
       return true;
     }
 
@@ -1246,13 +1292,14 @@
       let shownCount = 0;
 
       for (const r of appData) {
-        if (r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER' || r.setupMode === 'PEER') readyCount++;
+        if (r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER' || r.setupMode === 'PEER' || r.score > 70) readyCount++;
         if (!matchesMode(r)) continue;
 
         if (currentSearchQuery) {
           const hit = r.ticker.toLowerCase().includes(currentSearchQuery) ||
             (r.industry && r.industry.toLowerCase().includes(currentSearchQuery)) ||
             (r.supportLabel && r.supportLabel.toLowerCase().includes(currentSearchQuery)) ||
+            (r.supplyLabel && r.supplyLabel.toLowerCase().includes(currentSearchQuery)) ||
             (r.nextPeerText && r.nextPeerText.toLowerCase().includes(currentSearchQuery)) ||
             (r.setupMode && r.setupMode.toLowerCase().includes(currentSearchQuery));
           if (!hit) continue;
@@ -1261,17 +1308,18 @@
 
         let rowClass = '';
         if (r.setupMode === 'PEER') rowClass = 'highlight-peer';
-        else if ((r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER') && r.score >= 70) rowClass = 'highlight-ready-high';
+        else if ((r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER' || r.setupMode === 'SCORE70+') && r.score > 70) rowClass = 'highlight-ready-high';
         else if (r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER') rowClass = 'highlight-ready';
         else if (r.setupMode === 'WATCH') rowClass = 'highlight-watch';
 
         const badgeClass = r.setupMode === 'PRE-ER' ? 'badge-pre'
           : r.setupMode === 'CROSS-ER' ? 'badge-cross'
           : r.setupMode === 'PEER' ? 'badge-peer'
+          : r.setupMode === 'SCORE70+' ? 'badge-high'
           : r.setupMode === 'WATCH' ? 'badge-watch'
           : 'badge-none';
 
-        const exDivBadge = r.hasExDivWarning ? `<span class="badge badge-warn" title="Ex-Div ${r.exDivDate} before expiry">ExDiv</span>` : '';
+        const exDivBadge = r.hasExDivWarning ? `<span class="badge badge-warn" title="Ex-Div ${escapeHtml(r.exDivDate)} before expiry">ExDiv</span>` : '';
         const colorNum = (val, invert = false) => {
           if (rowClass) return '';
           if (val === null || val === undefined || isNaN(val)) return '';
@@ -1283,47 +1331,48 @@
         const dteStr = r.dte !== null ? r.dte : '-';
         const distStr = r.supportDistAtr < 900 ? r.supportDistAtr.toFixed(2) : '-';
         const putTitle = `Post-ER1 Put Est: ${r.estPut1Pct.toFixed(1)}% | Post-ER2 (~105d+) Put Est: ${r.estPut2Pct.toFixed(1)}%`;
-        const lotTitle = `Risk-capped: ${r.riskLots} lots | Cash/Margin-capped: ${r.capLots} lots (${r.lots * 100} shares)`;
+        const lotTitle = `Risk-capped: ${r.riskLots} lots | Cash/Margin-capped: ${r.capLots} lots | 1-Lot Put Risk: $${Math.round(r.maxLossPer100).toLocaleString()}`;
         const pre2wStr = r.preEr2wWin !== null ? `${r.preEr2wWin}% (${r.preEr2wAvg >= 0 ? '+' : ''}${r.preEr2wAvg}%)` : '-';
         const ivMinusRvStr = r.ivMinusRv !== null ? r.ivMinusRv.toFixed(1) : '-';
         const t1Str = r.t1Upside !== null ? `${r.t1Upside >= 0 ? '+' : ''}${r.t1Upside.toFixed(1)}%` : '-';
         const t1Title = (r.t1 && typeof r.t1 === 'object') ? `$${r.t1.price} (${r.t1.firm || ''} ${r.t1.date || ''})` : '';
 
-        html += `<tr id="row-${r.ticker}" class="${rowClass}">
-          <td style="color:#000 !important;"><a href="https://unusualwhales.com/stock/${r.ticker}/options" target="_blank">${r.ticker}</a></td>
+        html += `<tr id="row-${escapeHtml(r.ticker)}" class="${rowClass}">
+          <td style="color:#000 !important;"><a href="https://unusualwhales.com/stock/${encodeURIComponent(r.ticker)}/options" target="_blank">${escapeHtml(r.ticker)}</a></td>
           <td class="col-left"><span class="badge ${badgeClass}">${r.setupMode}</span>${exDivBadge}</td>
           <td><b>${r.score}</b></td>
-          <td>${r.er_date || '-'}</td>
+          <td>${escapeHtml(r.er_date || '-')}</td>
           <td>${dteStr}</td>
-          <td class="col-group-divider">${r.report_time}</td>
-          <td><a href="https://finviz.com/quote.ashx?t=${r.ticker}" target="_blank">$${r.price ? r.price.toFixed(2) : '-'}</a></td>
-          <td class="col-left" title="${r.supportDetail}">${r.supportLabel}</td>
+          <td class="col-group-divider">${escapeHtml(r.report_time)}</td>
+          <td><a href="https://finviz.com/quote.ashx?t=${encodeURIComponent(r.ticker)}" target="_blank">$${r.price ? r.price.toFixed(2) : '-'}</a></td>
+          <td class="col-left" title="${escapeHtml(r.supportDetail)}">${escapeHtml(r.supportLabel)}</td>
           <td>${distStr}</td>
           <td class="col-group-divider col-left" style="${r.wkTrend === 'UP' ? 'color:#16a34a;font-weight:600;' : r.wkTrend === 'DOWN' ? 'color:#dc2626;' : ''}">${r.wkTrend}</td>
           <td title="${putTitle}">${r.activePutPct.toFixed(1)}%</td>
-          <td title="${lotTitle}"><b>${r.lots}</b> (${r.lots * 100})</td>
+          <td title="${escapeHtml(lotTitle)}" style="${r.lots === 0 ? 'color:#94a3b8;' : ''}"><b>${r.lots}</b> (${r.lots * 100})</td>
           <td>$${Math.round(r.capitalReq).toLocaleString()}</td>
           <td class="col-group-divider">$${Math.round(r.maxRiskDollars).toLocaleString()}</td>
-          <td title="${r.supplyDetail}">${r.supplyPct !== null ? r.supplyPct.toFixed(1) + '%' : '-'}</td>
+          <td class="col-left" title="${escapeHtml(r.supplyDetail)}">${escapeHtml(r.supplyLabel)}</td>
+          <td title="${escapeHtml(r.supplyDetail)}">${r.supplyPct !== null ? r.supplyPct.toFixed(1) + '%' : '-'}</td>
           <td class="col-group-divider">${r.rrRatio !== null ? r.rrRatio.toFixed(1) + 'x' : '-'}</td>
           <td>${r.ivPct ? r.ivPct.toFixed(1) : '-'}</td>
           <td style="${colorNum(r.ivMinusRv, true)}">${ivMinusRvStr}</td>
-          <td><a href="https://marketchameleon.com/Overview/${r.ticker}" target="_blank">${r.iv_rank < 999 ? r.iv_rank.toFixed(0) : '-'}</a></td>
-          <td><a href="https://unusualwhales.com/stock/${r.ticker}/earnings" target="_blank">${r.straddle}</a></td>
+          <td><a href="https://marketchameleon.com/Overview/${encodeURIComponent(r.ticker)}" target="_blank">${r.iv_rank < 999 ? r.iv_rank.toFixed(0) : '-'}</a></td>
+          <td><a href="https://unusualwhales.com/stock/${encodeURIComponent(r.ticker)}/earnings" target="_blank">${r.straddle}</a></td>
           <td>${r.p_ratio < 999 ? r.p_ratio : '-'}</td>
           <td class="col-group-divider">${r.avgHistoricMove ? r.avgHistoricMove.toFixed(1) : '-'}</td>
           <td>${pre2wStr}</td>
           <td>${r.rsi14 !== null ? r.rsi14 : '-'}</td>
           <td>${r.atrPct ? r.atrPct.toFixed(1) + '%' : '-'}</td>
           <td style="${colorNum(r.ma50Ratio)}">${r.ma50Ratio ? r.ma50Ratio.toFixed(1) : '-'}</td>
-          <td style="${colorNum(r.ma200Ratio)}"><a href="https://www.barchart.com/stocks/quotes/${r.ticker}/overview" target="_blank">${r.ma200Ratio ? r.ma200Ratio.toFixed(1) : '-'}</a></td>
-          <td class="col-group-divider" title="${t1Title}"><a href="https://www.tipranks.com/stocks/${r.ticker}/forecast/" target="_blank">${t1Str}</a></td>
-          <td class="col-left">${r.nextPeerObj ? `<a href="https://marketchameleon.com/Overview/${r.nextPeerObj.ticker}" target="_blank" title="ER ${r.nextPeerObj.erDate} | Straddle ${r.nextPeerObj.straddle}%">${r.nextPeerText}</a>` : '-'}</td>
-          <td class="col-industry" title="${r.industry}">${r.industry}</td>
+          <td style="${colorNum(r.ma200Ratio)}"><a href="https://www.barchart.com/stocks/quotes/${encodeURIComponent(r.ticker)}/overview" target="_blank">${r.ma200Ratio ? r.ma200Ratio.toFixed(1) : '-'}</a></td>
+          <td class="col-group-divider" title="${escapeHtml(t1Title)}"><a href="https://www.tipranks.com/stocks/${encodeURIComponent(r.ticker)}/forecast/" target="_blank">${t1Str}</a></td>
+          <td class="col-left">${r.nextPeerObj ? `<a href="https://marketchameleon.com/Overview/${encodeURIComponent(r.nextPeerObj.ticker)}" target="_blank" title="ER ${escapeHtml(r.nextPeerObj.erDate)} | Straddle ${r.nextPeerObj.straddle}%">${escapeHtml(r.nextPeerText)}</a>` : '-'}</td>
+          <td class="col-industry" title="${escapeHtml(r.industry)}">${escapeHtml(r.industry)}</td>
         </tr>`;
       }
 
-      tbody.innerHTML = html || `<tr><td colspan="30" style="text-align:center;padding:24px;color:var(--muted-text);">No stocks match this filter yet (try "All Tickers" or adjust search/risk controls).</td></tr>`;
+      tbody.innerHTML = html || `<tr class="empty-state-row"><td colspan="31" style="text-align:center;padding:24px;color:var(--muted-text);">No stocks match this filter yet (try "All Tickers" or adjust search/risk controls).</td></tr>`;
       const summary = document.getElementById('summaryStats');
       if (summary) summary.textContent = `Showing ${shownCount} / ${appData.length} | Ready Setups: ${readyCount}`;
 
@@ -1346,7 +1395,7 @@
       }
 
       const isDate = sortKey === 'er_date';
-      const isString = ['ticker', 'setupMode', 'er_date', 'report_time', 'supportLabel', 'wkTrend', 'nextPeerText', 'industry'].includes(sortKey);
+      const isString = ['ticker', 'setupMode', 'er_date', 'report_time', 'supportLabel', 'supplyLabel', 'wkTrend', 'nextPeerText', 'industry'].includes(sortKey);
 
       appData.sort((a, b) => {
         let valA = a[sortKey];
@@ -1374,6 +1423,7 @@
       const rows = document.querySelectorAll('#earningsTable tr');
       const csv = [];
       for (const rowEl of rows) {
+        if (rowEl.classList.contains('empty-state-row')) continue;
         const cols = rowEl.querySelectorAll('td, th');
         const row = [];
         for (const col of cols) {
