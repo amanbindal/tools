@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Collar &amp; Support Scanner</title>
+  <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --background-color: #f4f7f6;
+      --text-color: #1a1a1a;
+      --muted-text: #5f6c7b;
+      --table-bg: #ffffff;
+      --table-border: #e0e0e0;
+      --header-bg: #2c3e50;
+      --header-text: #ffffff;
+      --row-hover: #f1f5f9;
+      --panel-bg: #ffffff;
+    }
+
+    [data-theme="dark"] {
+      --background-color: #121212;
+      --text-color: #e0e0e0;
+      --muted-text: #94a3b8;
+      --table-bg: #1e1e1e;
+      --table-border: #333333;
+      --header-bg: #1f2937;
+      --header-text: #f9fafb;
+      --row-hover: #2d3748;
+      --panel-bg: #1a1a1a;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background-color);
+      color: var(--text-color);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--table-border);
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 18px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--table-border);
+      font-size: 13px;
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--table-border);
+      background: var(--table-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
+    .risk-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--table-border);
+      background: var(--background-color);
+      font-size: 12px;
+    }
+
+    .risk-group input[type="number"] {
+      width: 78px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--table-border);
+      background: var(--table-bg);
+      color: var(--text-color);
+      font-size: 12px;
+    }
+
+    .risk-group input.pct-input {
+      width: 48px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .nav-links input[type="text"] {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--table-border);
+      background: var(--table-bg);
+      color: var(--text-color);
+      outline: none;
+      font-size: 13px;
+    }
+
+    .export-buttons {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--table-border);
+      background: var(--table-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .export-buttons:hover {
+      background: var(--row-hover);
+    }
+
+    #table-wrapper {
+      contain: content;
+      height: calc(100vh - 102px);
+      overflow: auto;
+    }
+
+    table {
+      min-width: 100%;
+      table-layout: auto;
+      border-collapse: collapse;
+      background: var(--table-bg);
+    }
+
+    th, td {
+      padding: 7px 9px;
+      font-size: 12.5px;
+      text-align: right;
+      border-bottom: 1px solid var(--table-border);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    th {
+      background-color: rgba(44, 62, 80, 0.92);
+      backdrop-filter: blur(8px);
+      color: var(--header-text);
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    th:hover {
+      background-color: #3b4d61;
+    }
+
+    th:nth-child(1), td:nth-child(1) {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background-color: var(--table-bg);
+      z-index: 1;
+      border-right: 1px solid var(--table-border);
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+      font-weight: 600;
+    }
+
+    thead th:nth-child(1) {
+      z-index: 3;
+      background-color: var(--header-bg);
+    }
+
+    th.col-left, td.col-left {
+      text-align: left;
+    }
+
+    td.col-industry {
+      text-align: left;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .col-group-divider {
+      border-right: 2px solid var(--table-border) !important;
+    }
+
+    tbody tr:hover {
+      background-color: var(--row-hover);
+    }
+
+    .highlight-ready-high {
+      background-color: #bbf7d0 !important;
+      color: #000 !important;
+    }
+
+    .highlight-ready {
+      background-color: #dcfce7 !important;
+      color: #000 !important;
+    }
+
+    .highlight-peer {
+      background-color: #bae6fd !important;
+      color: #000 !important;
+    }
+
+    .highlight-watch {
+      background-color: #fef9c3 !important;
+      color: #000 !important;
+    }
+
+    .row-selected {
+      outline: 2px solid #1976d2 !important;
+      background-color: #e3f2fd !important;
+      color: #000 !important;
+    }
+
+    .row-selected td, .row-selected a,
+    tr.row-selected td:nth-child(1) {
+      background-color: #e3f2fd !important;
+      color: #000 !important;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-pre { background: #16a34a; color: #fff; }
+    .badge-cross { background: #7c3aed; color: #fff; }
+    .badge-peer { background: #0284c7; color: #fff; }
+    .badge-watch { background: #d97706; color: #fff; }
+    .badge-none { background: #e2e8f0; color: #475569; }
+    .badge-warn { background: #dc2626; color: #fff; margin-left: 4px; }
+
+    a, a:link, a:visited, a:hover, a:active {
+      cursor: pointer !important;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    a:hover {
+      text-decoration: underline !important;
+    }
+
+    .progress-wrapper {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 280px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      padding: 14px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.14);
+      z-index: 1000;
+      text-align: center;
+      color: #1a1a1a;
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: #2563eb;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .stats-pill {
+      font-size: 12px;
+      color: var(--muted-text);
+      margin-left: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <h2>
+      Collar &amp; Support Scanner
+      <span style="font-size: 12px; font-weight: 500; color: var(--muted-text);">Long Stock + ATM Put (&plusmn; OTM Call) &bull; 1 ATR Support &bull; Risk-Sized</span>
+    </h2>
+    <div class="nav-links">
+      <input type="text" id="searchInput" placeholder="Search Ticker / Support / Peer...">
+      <button class="export-buttons" onclick="exportTableToCSV()">CSV</button>
+      <a href="ErMove.htm" target="_blank" style="color: #FFAC1C; font-weight: 600;">ErMove</a>
+      <a href="../CorsGt100.htm" target="_blank" style="color: #2AAA8A; font-weight: 600;">Cors</a>
+      <a href="Pead.htm" target="_blank" style="color: #3498DB; font-weight: 600;">Pead</a>
+      <a href="Collar.htm" target="_blank" style="color: #9B59B6; font-weight: 600;">Collar</a>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <button class="tab-btn active" data-mode="READY" onclick="setMode('READY', this)">Ready To Trade</button>
+    <button class="tab-btn" data-mode="PRE_ER" onclick="setMode('PRE_ER', this)">Pre-ER (~2W)</button>
+    <button class="tab-btn" data-mode="CROSS_ER" onclick="setMode('CROSS_ER', this)">Cross-ER (Next-Q Put)</button>
+    <button class="tab-btn" data-mode="PEER" onclick="setMode('PEER', this)">Peer Sympathy</button>
+    <button class="tab-btn" data-mode="ALL" onclick="setMode('ALL', this)">All Tickers</button>
+
+    <div class="risk-group">
+      <label for="accountSizeInput">Account $</label>
+      <input type="number" id="accountSizeInput" min="1000" step="5000" value="100000">
+      <label for="maxRiskPctInput">Max Risk %</label>
+      <input type="number" id="maxRiskPctInput" class="pct-input" min="0.5" max="20" step="0.5" value="3">
+      <span id="maxRiskDollarsLabel" style="font-weight: 700; color: #2563eb;">($3,000)</span>
+      <label style="margin-left: 6px; cursor: pointer;">
+        <input type="checkbox" id="marginToggle"> 2x Margin
+      </label>
+    </div>
+
+    <div class="stats-pill" id="summaryStats">Loading...</div>
+  </div>
+
+  <div class="progress-wrapper" id="progressWrapper" style="display: none;">
+    <div style="font-size: 15px; font-weight: 600;" id="progressTitle">Loading Collar Data</div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" id="progressBarFill"></div>
+    </div>
+    <div class="progress-text" id="progressText">0 / 832</div>
+  </div>
+
+  <div id="table-wrapper">
+    <table id="earningsTable">
+      <thead>
+        <tr>
+          <th data-sort="ticker" onclick="sortTable('ticker')">Ticker</th>
+          <th class="col-left" data-sort="setupMode" onclick="sortTable('setupMode')" title="Qualifying Strategy: PRE-ER / CROSS-ER / PEER / WATCH">Setup</th>
+          <th data-sort="score" onclick="sortTable('score')" title="Conviction Score (0-100)">Score</th>
+          <th data-sort="er_date" onclick="sortTable('er_date')" title="Next Earnings Date">ErDate</th>
+          <th data-sort="dte" onclick="sortTable('dte')" title="Calendar Days to Next Earnings">DTE</th>
+          <th class="col-group-divider" data-sort="report_time" onclick="sortTable('report_time')" title="Premarket or After Hours">PM/AH</th>
+          <th data-sort="price" onclick="sortTable('price')" title="Latest Price">Price</th>
+          <th class="col-left" data-sort="supportLabel" onclick="sortTable('supportLabel')" title="Active Support within [-0.25, +1.0] ATR (Weekly DZ / Daily DZ / Trend / MA50 / MA200)">Support</th>
+          <th data-sort="supportDistAtr" onclick="sortTable('supportDistAtr')" title="Distance from Nearest Support in 14-day ATRs">Dist(ATR)</th>
+          <th class="col-group-divider col-left" data-sort="wkTrend" onclick="sortTable('wkTrend')" title="Weekly Trend (Price vs 20W SMA & Slope)">WkTrend</th>
+          <th data-sort="activePutPct" onclick="sortTable('activePutPct')" title="Estimated ATM Put % (Black-Scholes using UW IV; Post-ER1 for Pre-ER/Peer, Post-ER2 ~105d+ for Cross-ER)">EstPut%</th>
+          <th data-sort="lots" onclick="sortTable('lots')" title="Recommended 100-Share Lots (capped by Max Risk $ AND Account Cash/Margin)">Lots</th>
+          <th data-sort="capitalReq" onclick="sortTable('capitalReq')" title="Estimated Capital Required (Stock + ATM Put)">Capital$</th>
+          <th class="col-group-divider" data-sort="maxRiskDollars" onclick="sortTable('maxRiskDollars')" title="Worst-case Max Loss $ for Recommended Lots">MaxRisk$</th>
+          <th data-sort="supplyPct" onclick="sortTable('supplyPct')" title="Room to Nearest Overhead Daily/Weekly Supply Zone (Short Call Target)">Supply%</th>
+          <th class="col-group-divider" data-sort="rrRatio" onclick="sortTable('rrRatio')" title="Reward-to-Risk Ratio (Supply% / EstPut%)">R:R</th>
+          <th data-sort="ivPct" onclick="sortTable('ivPct')" title="Unusual Whales Current Implied Volatility %">IV%</th>
+          <th data-sort="ivMinusRv" onclick="sortTable('ivMinusRv')" title="IV% minus Realized Vol% (Negative = Options Cheap vs Realized)">IV-RV</th>
+          <th data-sort="iv_rank" onclick="sortTable('iv_rank')" title="IV Rank">IvRank</th>
+          <th data-sort="straddle" onclick="sortTable('straddle')" title="Expected Move % (+15% Straddle)">Straddle%</th>
+          <th data-sort="p_ratio" onclick="sortTable('p_ratio')" title="Current Straddle vs Last Implied/Avg Hist Move %">P</th>
+          <th class="col-group-divider" data-sort="avgHistoricMove" onclick="sortTable('avgHistoricMove')" title="4-Quarter Avg Absolute Realized ER Move %">Avg4Q%</th>
+          <th data-sort="preEr2wWin" onclick="sortTable('preEr2wWin')" title="Historical 2-Week Pre-ER Run-Up Win Rate % (Last 8Q)">Pre2W%</th>
+          <th data-sort="rsi14" onclick="sortTable('rsi14')" title="14-Day Daily RSI">RSI14</th>
+          <th data-sort="atrPct" onclick="sortTable('atrPct')" title="14-Day ATR as % of Price">ATR%</th>
+          <th data-sort="ma50Ratio" onclick="sortTable('ma50Ratio')" title="Distance from 50-Day MA %">MA50%</th>
+          <th data-sort="ma200Ratio" onclick="sortTable('ma200Ratio')" title="Distance from 200-Day MA %">MA200%</th>
+          <th class="col-group-divider" data-sort="t1Upside" onclick="sortTable('t1Upside')" title="Latest Analyst Target Upside %">T1%</th>
+          <th class="col-left" data-sort="nextPeerDte" onclick="sortTable('nextPeerDte')" title="Top Correlated Peer Reporting Within 5 Days (While Own DTE >= 21)">NextPeer</th>
+          <th class="col-left" data-sort="industry" onclick="sortTable('industry')" title="Industry">Industry</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    const tickers = [ 'MAR', 'PCTY', 'HAS', 'HLT', 'EXLS', 'TW', 'GIB', 'NSRGY', 'DXC', 'PAYC', 'WIT', 'RHHBY', 'CTSH', 'EPAM', 'ACN', 'DASTY', 'INFY', 'ASO', 'MA', 'GLOB', 'KTB', 'CHH', 'LAMR', 'ABM', 'IHG', 'V', 'CTAS', 'ADP', 'CME', 'MAS', 'WEX', 'RANJY', 'ELV', 'H', 'ALL', 'WH', 'HEINY', 'KD', 'ACI', 'GIII', 'AXP', 'IT', 'EXEL', 'SDZNY', 'TJX', 'PTC', 'VMC', 'TD', 'SMG', 'NVS', 'UPS', 'COST', 'TTC', 'TRV', 'FMX', 'DOCS', 'HQY', 'ANF', 'COKE', 'CAH', 'PAYX', 'AIG', 'CNA', 'PCOR', 'MEDP', 'BSY', 'VEEV', 'MCY', 'PEP', 'VIK', 'MSBC', 'URBN', 'MSCI', 'EIX', 'BPOP', 'GO', 'MFC', 'SXYAY', 'FITB', 'HD', 'SONY', 'WBD', 'VFC', 'FBIN', 'EBAY', 'AXTA', 'ARHS', 'NUE', 'APPN', 'CSGP', 'ZION', 'FAF', 'NOC', 'SOLS', 'MANH', 'BNS', 'DOCU', 'BUD', 'RYAN', 'KVYO', 'CVX', 'PPG', 'INTU', 'WM', 'TNL', 'COP', 'CVS', 'NCNO', 'MNDY', 'GWRE', 'STZ', 'LMT', 'ASND', 'LOGI', 'ULS', 'KDP', 'APPF', 'LEVI', 'SITE', 'UNP', 'MLM', 'ITW', 'SLF', 'LRLCY', 'MCD', 'CASY', 'ORI', 'MNST', 'HUBS', 'PAG', 'MORN', 'TEAM', 'ASAN', 'FDX', 'GWW', 'CART', 'ETSY', 'HALO', 'BLK', 'CM', 'UNH', 'PINS', 'RY', 'KMB', 'CDW', 'WMT', 'TSN', 'ODFL', 'CHD', 'NOW', 'AZO', 'ADSK', 'HXL', 'PR', 'NIQ', 'FICO', 'QSR', 'SLB', 'GD', 'CHKP', 'NDAQ', 'PVH', 'SN', 'RDY', 'MSI', 'WSM', 'EQH', 'CSL', 'BJ', 'WSO', 'TPB', 'RH', 'XEL', 'NXPI', 'RBLX', 'RF', 'MET', 'SAM', 'MMM', 'BMO', 'TOST', 'BP', 'ULTA', 'TM', 'ROST', 'FAST', 'NSC', 'ED', 'FOXA', 'WDAY', 'CHDN', 'NKE', 'CAI', 'CBOE', 'TMO', 'ROKU', 'ILMN', 'MSGS', 'RCL', 'CCL', 'TREE', 'NTRA', 'AZN', 'HBAN', 'AAP', 'ALLY', 'TSLA', 'EADSY', 'RXO', 'ADBE', 'BLMN', 'DHR', 'CHYM', 'DDS', 'STLD', 'SBUX', 'CMI', 'EA', 'ABNB', 'LYV', 'ALV', 'MCK', 'AER', 'SGRY', 'ZTS', 'KR', 'CLF', 'COTY', 'SPCX', 'CB', 'SHW', 'SJM', 'HON', 'GGB', 'BBY', 'ELF', 'A', 'HMC', 'CPRT', 'DKNG', 'SO', 'PNC', 'LYFT', 'USB', 'USFD', 'YUM', 'BNY', 'BDRFY', 'AWI', 'VTRS', 'RNG', 'KRMN', 'TFC', 'DT', 'XOM', 'PAGS', 'XPO', 'IOT', 'CFG', 'ZG', 'CL', 'AEP', 'AOS', 'GDDY', 'SHEL', 'DLO', 'W', 'PCG', 'CVLT', 'NTSK', 'PGR', 'CARR', 'TXN', 'TRP', 'DUK', 'LII', 'CPAY', 'TDG', 'BAH', 'KMI', 'COMP', 'AS', 'ESTC', 'SPHR', 'ZS', 'TRIP', 'DGX', 'BBIO', 'KO', 'MTDR', 'IDXX', 'CHWY', 'LLY', 'DIS', 'MOH', 'ECHO', 'MCO', 'ROL', 'KFY', 'UPWK', 'SWKS', 'JHX', 'EMR', 'DRI', 'RBGLY', 'RPM', 'TRGP', 'Z', 'MDB', 'PLNT', 'LIN', 'PEN', 'LAZ', 'EXP', 'BC', 'FIG', 'MCHP', 'COR', 'PNFP', 'HRB', 'GTLB', 'FOUR', 'NSIT', 'URI', 'NCLH', 'HAL', 'DEO', 'FIVE', 'PG', 'CNC', 'AAPL', 'BAM', 'FHN', 'EXC', 'MPLX', 'GOOS', 'SIG', 'ARES', 'GH', 'CRM', 'ENB', 'AMGN', 'PSA', 'CAKE', 'BTI', 'COLM', 'LH', 'LOW', 'WGO', 'HRL', 'AMZN', 'ECL', 'MRK', 'ZBH', 'TAP', 'PATH', 'CLH', 'SEDG', 'MTB', 'MNRO', 'CLOV', 'ORLY', 'KHC', 'SNAP', 'SYY', 'GS', 'CBRL', 'OKE', 'RHI', 'STC', 'IPAR', 'SG', 'NU', 'RDDT', 'CBRE', 'GMED', 'GSAT', 'PODD', 'HUM', 'EL', 'BA', 'RVMD', 'HSY', 'HTZ', 'MO', 'SPG', 'ERIC', 'WMB', 'GEN', 'OSCR', 'HPQ', 'ICE', 'TOL', 'RBRK', 'NBIX', 'PSX', 'ADI', 'FIVN', 'DHI', 'CSX', 'FERG', 'RKT', 'LSTR', 'IBN', 'PHM', 'BROS', 'RL', 'ALGM', 'FLUT', 'DDOG', 'SPOT', 'QCOM', 'NICE', 'MELI', 'PATK', 'ROK', 'HCA', 'WRB', 'SYK', 'FROG', 'ISRG', 'RTX', 'NSP', 'TLN', 'IONS', 'PEG', 'LEN', 'DPZ', 'AAL', 'LCII', 'ON', 'SAIL', 'IVZ', 'THC', 'EPD', 'DIN', 'KKR', 'AIT', 'ENPH', 'KFRC', 'SAIA', 'EXPE', 'LECO', 'MDGL', 'UWMC', 'VST', 'EMB', 'ITUB', 'UL', 'FWRD', 'STNE', 'LMND', 'INGM', 'IBP', 'PLTR', 'JLL', 'CORT', 'BMY', 'WAL', 'ARCB', 'TKO', 'VVV', 'DVN', 'BF.B', 'UAL', 'TTD', 'FTI', 'INTR', 'TT', 'SGI', 'DKS', 'XRX', 'VSXY', 'TROW', 'GME', 'CELH', 'CHRW', 'OKTA', 'COIN', 'DECK', 'ABBV', 'RBC', 'FND', 'WYNN', 'B', 'MDT', 'NVR', 'FFIV', 'LNG', 'SFM', 'CRSR', 'KMX', 'CAG', 'MOV', 'HAPN', 'UPST', 'CGNX', 'CRUS', 'ARWR', 'KGC', 'CPB', 'CROX', 'THO', 'COUR', 'WDC', 'LPLA', 'WFC', 'TWLO', 'SMMT', 'LUV', 'CAVA', 'HEI', 'LULU', 'MPC', 'APTV', 'HOG', 'KBH', 'DAL', 'BBD', 'UHS', 'IBKR', 'AFRM', 'NTNX', 'TXRH', 'BSX', 'MDLZ', 'DRVN', 'TPR', 'CVNA', 'MPWR', 'WULF', 'TGT', 'PLD', 'MPNGY', 'AUGO', 'GIS', 'AEM', 'FTAI', 'ET', 'BLDR', 'MS', 'SOFI', 'BX', 'PRU', 'CDNS', 'APLD', 'JCI', 'D', 'CRDO', 'MSFT', 'ASML', 'SMCI', 'TEVA', 'NTRS', 'CACC', 'NTAP', 'MUSA', 'TEM', 'GAP', 'ENTG', 'AMT', 'HOOD', 'NEM', 'S', 'LVS', 'NEE', 'BIO', 'NVDA', 'LAD', 'TTWO', 'LNC', 'FSUGY', 'BBAR', 'CLX', 'FMS', 'EMN', 'GROV', 'LOVE', 'SIEGY', 'MT', 'VKTX', 'JPM', 'PEGA', 'JBHT', 'STT', 'ONON', 'BE', 'SNOW', 'PSKY', 'ARRY', 'DLR', 'PUBM', 'AMP', 'GPI', 'QRVO', 'UI', 'SAH', 'UNFI', 'AU', 'NET', 'STX', 'AEO', 'APP', 'GEV', 'CIEN', 'CCJ', 'TPL', 'MRVL', 'AXON', 'WOOF', 'TSM', 'META', 'LCID', 'GCO', 'NXT', 'PH', 'CC', 'FRHC', 'SFD', 'CYH', 'HDB', 'FIGR', 'VLO', 'BLSH', 'BAND', 'FSLY', 'MTN', 'BWXT', 'KUBTY', 'TER', 'RMBS', 'P', 'PENN', 'CORZ', 'SHAK', 'OC', 'BULL', 'LOPE', 'EXTR', 'MGA', 'CEG', 'MGNI', 'C', 'AN', 'ARW', 'CRWD', 'SAFRY', 'KNX', 'CWH', 'DELL', 'UAA', 'ALSN', 'MAN', 'WPM', 'NRG', 'FSLR', 'AGCO', 'MTSI', 'AMD', 'CNH', 'KEYS', 'PM', 'TMDX', 'DASH', 'ORCL', 'MLKN', 'JBS', 'MU', 'PAAS', 'SNPS', 'ELAN', 'AG', 'AVGO', 'WING', 'RLX', 'GLXY', 'POWL', 'WWD', 'TTMI', 'MGM', 'U', 'SCHW', 'BIRK', 'ALNY', 'VRT', 'FTNT', 'FORM', 'LEA', 'SNX', 'JBL', 'IONQ', 'PANW', 'VICR', 'CPNG', 'DUOL', 'BKNG', 'AA', 'SITM', 'SNDK', 'OPEN', 'MRAM', 'NOK', 'LSCC', 'DVA', 'HUT', 'GRAB', 'FRPT', 'HPE', 'ETD', 'LITE', 'RGTI', 'HOV', 'STLA', 'WEN', 'LKQ', 'ALK', 'VIAV', 'DE', 'FVRR', 'CF', 'AXSM', 'ETN', 'GE', 'NVT', 'AKAM', 'GLW', 'PDD', 'MWH', 'CZR', 'DOCN', 'CSIQ', 'ATI', 'UHAL', 'AEIS', 'F', 'SCCO', 'BJRI', 'APH', 'BAC', 'UBER', 'NTR', 'CAT', 'MOD', 'FUTU', 'FPS', 'ANET', 'HL', 'PPC', 'SMTC', 'MLCO', 'RIVN', 'QBTS', 'BW', 'RKLB', 'PL', 'CHGG', 'CSCO', 'SOUN', 'BWA', 'INTC', 'ALM', 'IRDM', 'OKLO', 'PRIM', 'LZB', 'FCEL', 'AEHR', 'FCX', 'LRCX', 'AAOI', 'AAON', 'MKSI', 'ARM', 'ASTS', 'NBIS', 'ALAB', 'KTOS', 'CAR', 'IREN', 'CLS', 'ABT', 'CDE', 'INSM', 'COHR', 'ONTO', 'PWR', 'PLUG', 'EAT', 'DXCM', 'GOOGL', 'JD', 'AMAT', 'KLAC', 'ABBNY', 'CRWV', 'BURL', 'GOOG', 'JBLU', 'CW', 'BHE', 'LEU', 'VALE', 'SANM', 'NFLX', 'FIX', 'BABA', 'GBX', 'FN', 'BHP', 'SMR', 'STRL', 'GM', 'HWM', 'AVAV', 'CRS', 'BLDP', 'CMG', 'EME', 'ECG', 'FLEX', 'CTVA', 'DY', 'RIO', 'RAIL', 'SE', 'MOS', 'CBRS', 'CIFR', 'MTZ', 'DIDIY', 'IESC', 'FMC' ];
+
+    // State & Risk Controls
+    let appData = [];
+    let currentMode = 'READY';
+    let currentSortColumn = 'score';
+    let currentSortDesc = true;
+    let currentSearchQuery = '';
+    let peerCorrMap = new Map();
+    const tickerDataMap = new Map();
+
+    let accountSize = parseFloat(localStorage.getItem('collar_accountSize')) || 100000;
+    let maxRiskPct = parseFloat(localStorage.getItem('collar_maxRiskPct')) || 3;
+    let useMargin = localStorage.getItem('collar_useMargin') === 'true';
+
+    // Shared IndexedDB Cache
+    const dbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open('ErMoveCacheDB', 1);
+      request.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains('cache')) {
+          db.createObjectStore('cache');
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    async function getCache(key) {
+      try {
+        const db = await dbPromise;
+        return new Promise((resolve) => {
+          const tx = db.transaction('cache', 'readonly');
+          const req = tx.objectStore('cache').get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch { return null; }
+    }
+
+    async function setCache(key, value) {
+      try {
+        const db = await dbPromise;
+        return new Promise((resolve) => {
+          const tx = db.transaction('cache', 'readwrite');
+          const req = tx.objectStore('cache').put(value, key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        });
+      } catch {}
+    }
+
+    function isNewBusinessDay(lastDateStr) {
+      if (!lastDateStr) return true;
+      const lastDate = new Date(lastDateStr);
+      const now = new Date();
+      return (
+        lastDate.getFullYear() !== now.getFullYear() ||
+        lastDate.getMonth() !== now.getMonth() ||
+        lastDate.getDate() !== now.getDate()
+      );
+    }
+
+    function parseLocalDate(dateStr) {
+      if (!dateStr || dateStr === 'N/A') return null;
+      const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr).trim());
+      const d = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : new Date(dateStr);
+      if (isNaN(d.getTime())) return null;
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function calcDte(dateStr) {
+      const target = parseLocalDate(dateStr);
+      if (!target) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function toPercent(value) {
+      const num = parseFloat(value);
+      return isNaN(num) ? 0 : (num * 100).toFixed(1);
+    }
+
+    async function fetchWithRetry(url, retries = 2, delay = 900) {
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await fetch(url);
+          if (res.status === 429 || res.status >= 500) throw new Error('Rate limit or server error');
+          return await res.json().catch(() => ({}));
+        } catch {
+          if (i === retries - 1) return {};
+          await new Promise(res => setTimeout(res, delay + Math.random() * 400));
+        }
+      }
+    }
+
+    function calculateRSI(closes, period = 14) {
+      if (!closes || closes.length <= period) return null;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const delta = closes[i] - closes[i - 1];
+        if (delta > 0) gains += delta;
+        else losses -= delta;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      for (let i = period + 1; i < closes.length; i++) {
+        const delta = closes[i] - closes[i - 1];
+        const gain = delta > 0 ? delta : 0;
+        const loss = delta < 0 ? -delta : 0;
+        avgGain = (avgGain * (period - 1) + gain) / period;
+        avgLoss = (avgLoss * (period - 1) + loss) / period;
+      }
+      if (avgLoss === 0) return 100;
+      return 100 - 100 / (1 + avgGain / avgLoss);
+    }
+
+    function computeATRSeries(candles, period = 14) {
+      const atrs = new Array(candles.length).fill(0);
+      if (candles.length < period + 1) return atrs;
+      const trs = [candles[0].high - candles[0].low];
+      for (let i = 1; i < candles.length; i++) {
+        const c = candles[i], prevC = candles[i - 1].close;
+        trs.push(Math.max(c.high - c.low, Math.abs(c.high - prevC), Math.abs(c.low - prevC)));
+      }
+      let sum = 0;
+      for (let i = 0; i < period; i++) sum += trs[i];
+      atrs[period - 1] = sum / period;
+      for (let i = period; i < candles.length; i++) {
+        atrs[i] = (atrs[i - 1] * (period - 1) + trs[i]) / period;
+      }
+      return atrs;
+    }
+
+    function aggregateWeeklyCandles(dailyCandles) {
+      const weekMap = new Map();
+      for (const c of dailyCandles) {
+        const d = parseLocalDate(c.date);
+        if (!d) continue;
+        const day = d.getDay();
+        const diffToMon = (day === 0 ? -6 : 1 - day);
+        const monday = new Date(d);
+        monday.setDate(d.getDate() + diffToMon);
+        const key = monday.toISOString().slice(0, 10);
+        const existing = weekMap.get(key);
+        if (!existing) {
+          weekMap.set(key, {
+            date: key,
+            open: c.open,
+            high: c.high,
+            low: c.low,
+            close: c.close,
+            volume: c.volume || 0
+          });
+        } else {
+          existing.high = Math.max(existing.high, c.high);
+          existing.low = Math.min(existing.low, c.low);
+          existing.close = c.close;
+          existing.volume += (c.volume || 0);
+        }
+      }
+      return Array.from(weekMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function detectZones(candles, atrSeries, currentPrice) {
+      const demandZones = [];
+      const supplyZones = [];
+      if (!candles || candles.length < 20) return { demandZones, supplyZones };
+
+      for (let i = 14; i < candles.length - 3; i++) {
+        const atr = atrSeries[i];
+        if (!atr || atr <= 0) continue;
+        const base = candles[i];
+        const baseRange = base.high - base.low;
+        const baseBody = Math.abs(base.close - base.open);
+        const isBase = baseRange > 0 && (baseBody <= 0.65 * baseRange || baseRange <= 1.15 * atr);
+        if (!isBase) continue;
+
+        const dep1 = candles[i + 1];
+        const dep2 = candles[i + 2];
+
+        // Bullish departure -> Demand Zone
+        const bullMove1 = dep1.close - dep1.open;
+        const bullMove2 = dep2.close - dep1.open;
+        const dep1Range = dep1.high - dep1.low || 1;
+        const strongBull = (bullMove1 >= 1.4 * atr && dep1.close > base.high) ||
+          (bullMove2 >= 1.8 * atr && dep2.close > dep1.close && dep2.close > base.high);
+
+        if (strongBull && (dep1.close - dep1.low) / dep1Range >= 0.5) {
+          const zoneHigh = Math.max(base.open, base.close);
+          const zoneLow = Math.min(base.low, dep1.low);
+          let mitigated = false;
+          let touches = 0;
+          for (let j = i + 2; j < candles.length - 1; j++) {
+            if (candles[j].close < zoneLow) { mitigated = true; break; }
+            if (candles[j].low <= zoneHigh) touches++;
+          }
+          if (!mitigated && touches <= 2 && zoneLow <= currentPrice * 1.05) {
+            demandZones.push({
+              date: base.date,
+              low: zoneLow,
+              high: zoneHigh,
+              touches,
+              strength: Math.max(bullMove1, bullMove2) / atr
+            });
+          }
+        }
+
+        // Bearish departure -> Supply Zone
+        const bearMove1 = dep1.open - dep1.close;
+        const bearMove2 = dep1.open - dep2.close;
+        const strongBear = (bearMove1 >= 1.4 * atr && dep1.close < base.low) ||
+          (bearMove2 >= 1.8 * atr && dep2.close < dep1.close && dep2.close < base.low);
+
+        if (strongBear && (dep1.high - dep1.close) / dep1Range >= 0.5) {
+          const zoneLow = Math.min(base.open, base.close);
+          const zoneHigh = Math.max(base.high, dep1.high);
+          let mitigated = false;
+          let touches = 0;
+          for (let j = i + 2; j < candles.length - 1; j++) {
+            if (candles[j].close > zoneHigh) { mitigated = true; break; }
+            if (candles[j].high >= zoneLow) touches++;
+          }
+          if (!mitigated && touches <= 2 && zoneLow >= currentPrice * 0.99) {
+            supplyZones.push({
+              date: base.date,
+              low: zoneLow,
+              high: zoneHigh,
+              touches,
+              strength: Math.max(bearMove1, bearMove2) / atr
+            });
+          }
+        }
+      }
+
+      return { demandZones, supplyZones };
+    }
+
+    function detectSwingTrendSupport(dailyCandles, atr14, currentPrice) {
+      if (!dailyCandles || dailyCandles.length < 30 || !atr14) return null;
+      const startIdx = Math.max(2, dailyCandles.length - 120);
+      const swingLows = [];
+      for (let i = startIdx; i < dailyCandles.length - 3; i++) {
+        const l = dailyCandles[i].low;
+        if (l <= dailyCandles[i - 1].low && l <= dailyCandles[i - 2].low &&
+            l <= dailyCandles[i + 1].low && l <= dailyCandles[i + 2].low) {
+          swingLows.push({ idx: i, low: l, date: dailyCandles[i].date });
+        }
+      }
+      if (swingLows.length < 2) return null;
+      const last = swingLows[swingLows.length - 1];
+      const prev = swingLows[swingLows.length - 2];
+      if (last.low <= prev.low || last.idx === prev.idx) return null;
+
+      const slope = (last.low - prev.low) / (last.idx - prev.idx);
+      const projected = last.low + slope * ((dailyCandles.length - 1) - last.idx);
+      // Verify price hasn't broken far below the trendline recently
+      const distAtr = (currentPrice - projected) / atr14;
+      if (distAtr >= -0.4 && distAtr <= 1.0) {
+        return { level: projected, distAtr, date: `${prev.date}→${last.date}` };
+      }
+      return null;
+    }
+
+    function analyzePriceAction(rawHistory, latestPrice) {
+      const candles = (rawHistory || [])
+        .map(d => ({
+          date: d.date,
+          open: parseFloat(d.open_price),
+          high: parseFloat(d.high_price),
+          low: parseFloat(d.low_price),
+          close: parseFloat(d.close_price),
+          volume: parseFloat(d.volume) || 0
+        }))
+        .filter(d => d.date && !isNaN(d.close) && !isNaN(d.high) && !isNaN(d.low) && d.close > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (candles.length < 25) return null;
+
+      const refPrice = (latestPrice && latestPrice > 0) ? latestPrice : candles[candles.length - 1].close;
+      const dailyAtrs = computeATRSeries(candles, 14);
+      const atr14 = dailyAtrs[dailyAtrs.length - 1] || 0;
+      const closes = candles.map(c => c.close);
+      const rsi14 = calculateRSI(closes, 14);
+
+      const last10Closes = closes.slice(-10);
+      const high10d = last10Closes.length ? Math.max(...last10Closes) : 0;
+
+      // Weekly aggregation & trend
+      const weeklyCandles = aggregateWeeklyCandles(candles);
+      const wkAtrs = computeATRSeries(weeklyCandles, 14);
+      const wkCloses = weeklyCandles.map(c => c.close);
+      let wkTrend = 'FLAT';
+      if (wkCloses.length >= 24) {
+        const smaNow = wkCloses.slice(-20).reduce((s, v) => s + v, 0) / 20;
+        const smaPrev = wkCloses.slice(-24, -4).reduce((s, v) => s + v, 0) / 20;
+        if (refPrice > smaNow && smaNow > smaPrev) wkTrend = 'UP';
+        else if (refPrice < smaNow && smaNow < smaPrev) wkTrend = 'DOWN';
+      }
+
+      const dailyZones = detectZones(candles, dailyAtrs, refPrice);
+      const weeklyZones = detectZones(weeklyCandles, wkAtrs, refPrice);
+      const trendSupport = detectSwingTrendSupport(candles, atr14, refPrice);
+
+      // Pick nearest valid demand zones (highest zoneHigh that is <= refPrice + atr14)
+      const pickBestDemand = (zones) => {
+        const valid = zones
+          .filter(z => refPrice >= z.low - 0.35 * atr14 && refPrice <= z.high + 3.0 * atr14)
+          .sort((a, b) => Math.abs(refPrice - a.high) - Math.abs(refPrice - b.high));
+        return valid[0] || null;
+      };
+
+      const dailyDz = pickBestDemand(dailyZones.demandZones);
+      const weeklyDz = pickBestDemand(weeklyZones.demandZones);
+
+      // Nearest overhead supply zone (lowest zoneLow above refPrice)
+      const allSupply = [...dailyZones.supplyZones, ...weeklyZones.supplyZones]
+        .filter(z => z.low > refPrice * 1.005)
+        .sort((a, b) => a.low - b.low);
+      const nearestSupply = allSupply[0] || null;
+
+      // Compact last 91 closes -> 90 log returns for fast dynamic peer correlation
+      const tail91 = candles.slice(-91);
+      const returns90 = [];
+      for (let i = 1; i < tail91.length; i++) {
+        returns90.push({
+          date: tail91[i].date,
+          r: Math.log(tail91[i].close / tail91[i - 1].close)
+        });
+      }
+
+      const avgVol30 = candles.slice(-30).reduce((s, c) => s + c.volume, 0) / Math.min(30, candles.length);
+      const latestVol = candles[candles.length - 1].volume;
+      const rvol = avgVol30 > 0 ? latestVol / avgVol30 : 0;
+
+      return {
+        atr14,
+        rsi14: rsi14 !== null ? parseFloat(rsi14.toFixed(1)) : null,
+        high10d,
+        wkTrend,
+        dailyDz,
+        weeklyDz,
+        trendSupport,
+        nearestSupply,
+        avgVol30,
+        rvol,
+        returns90
+      };
+    }
+
+    async function fetchOhlcvCached(ticker, latestPrice) {
+      const cacheKey = `Collar_ohlcv_${ticker}`;
+      const cached = await getCache(cacheKey);
+      if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt)) {
+        return cached.data;
+      }
+      try {
+        const json = await fetchWithRetry(`https://phx.unusualwhales.com/api/companies/${ticker}/get_historical_prices?limit=400`);
+        if (json && Array.isArray(json.history) && json.history.length > 0) {
+          const analyzed = analyzePriceAction(json.history, latestPrice);
+          if (analyzed) {
+            await setCache(cacheKey, { data: analyzed, fetchedAt: new Date().toISOString() });
+            return analyzed;
+          }
+        }
+      } catch {}
+      return cached && cached.data ? cached.data : null;
+    }
+
+    async function getFinancialsCached(ticker) {
+      const cacheKey = `Straddle_fin_${ticker}`;
+      const cached = await getCache(cacheKey);
+      if (cached && cached.total_revenue) return cached;
+      try {
+        const res = await fetchWithRetry(`https://phx.unusualwhales.com/api/stock/${ticker}/av/financials`);
+        if (res && res.data && res.data.income_statements) {
+          const annual = res.data.income_statements.find(r => r.report_type === 'annual');
+          const ttm = annual ? parseFloat(annual.total_revenue) : 0;
+          if (ttm > 0) {
+            const data = { total_revenue: ttm };
+            await setCache(cacheKey, data);
+            return data;
+          }
+        }
+      } catch {}
+      return { total_revenue: 0 };
+    }
+
+    async function fetchEarnings(ticker) {
+      try {
+        const [json, jsonPrice, jsonIvData, jsonInfo] = await Promise.all([
+          fetchWithRetry(`https://phx.unusualwhales.com/api/companies_earnings/historic/${ticker}`),
+          fetchWithRetry(`https://phx.unusualwhales.com/api/ticker/${ticker}/price/`),
+          fetchWithRetry(`https://phx.unusualwhales.com/api/volatility/${ticker}/stats`),
+          fetchWithRetry(`https://phx.unusualwhales.com/api/companies/${ticker}/`)
+        ]);
+
+        if (!json.data || json.data.length === 0) return null;
+
+        let latest = json.data[json.data.length - 1];
+        const next = latest;
+        const last4Quarters = json.data.slice(-5, -1);
+        const last8Completed = json.data.slice(-9, -1);
+
+        const avgHistoricRealizedMove = last4Quarters
+          .map(q => Math.abs(parseFloat(q.post_earnings_move_1d) || 0))
+          .filter(m => m > 0)
+          .reduce((sum, m, _, arr) => sum + m / arr.length, 0);
+
+        const pre2wMoves = last8Completed
+          .map(q => parseFloat(q.pre_earnings_move_2w))
+          .filter(v => !isNaN(v));
+        const preEr2wWin = pre2wMoves.length > 0
+          ? Math.round((pre2wMoves.filter(v => v > 0).length / pre2wMoves.length) * 100)
+          : null;
+        const preEr2wAvg = pre2wMoves.length > 0
+          ? parseFloat(((pre2wMoves.reduce((s, v) => s + v, 0) / pre2wMoves.length) * 100).toFixed(1))
+          : null;
+
+        if (!latest.post_earnings_move_3d && json.data.length > 1) {
+          latest = json.data[json.data.length - 2];
+        }
+
+        const company = jsonInfo.company || {};
+        const ivData = (jsonIvData && jsonIvData.data) ? jsonIvData.data : {};
+
+        const ivPct = ivData.iv ? parseFloat(ivData.iv) * 100 : 0;
+        const rvPct = ivData.rv ? parseFloat(ivData.rv) * 100 : 0;
+        const ivRank = ivData.iv_rank ? parseFloat(ivData.iv_rank) : 999;
+
+        const latestPrice = parseFloat(jsonPrice.curr) || parseFloat(jsonPrice.prev) || 0;
+        const reportTime = next.report_time === 'unknown' || !next.report_time
+          ? '-'
+          : next.report_time === 'premarket'
+            ? 'PM'
+            : next.report_time === 'postmarket'
+              ? 'AH'
+              : next.report_time;
+
+        return {
+          ticker,
+          price: latestPrice,
+          er_date: next.report_date || 'N/A',
+          report_date: latest.report_date || 'N/A',
+          report_time: reportTime,
+          straddle: toPercent(next.expected_move_perc) || 0,
+          expected_move_perc: toPercent(latest.expected_move_perc) || 0,
+          post_earnings_move_1d: toPercent(latest.post_earnings_move_1d) || 0,
+          avgHistoricMove: avgHistoricRealizedMove * 100 || 0,
+          preEr2wWin,
+          preEr2wAvg,
+          ivPct,
+          rvPct,
+          iv_rank: ivRank,
+          beta: parseFloat(company.beta) || 0,
+          ma50: parseFloat(company.day50_moving_avg) || 0,
+          ma200: parseFloat(company.day200_moving_avg) || 0,
+          high52w: parseFloat(company.week52_high) || 0,
+          low52w: parseFloat(company.week52_low) || 0,
+          marketcap: parseFloat(company.marketcap) || 0,
+          avg30_volume: parseFloat(company.avg30_volume) || 0,
+          industry: company.industry_type || '',
+          next_dividend_date: company.next_dividend_date || company.ex_dividend_date || null,
+          dividend_yield: parseFloat(company.dividend_yield) || 0
+        };
+      } catch (err) {
+        console.error(`Error fetching ${ticker}:`, err);
+        return null;
+      }
+    }
+
+    async function fetchTickerBundle(ticker) {
+      const cacheKey = `Straddle_er_${ticker}`;
+      let cached = await getCache(cacheKey);
+      let erData = null;
+
+      const needsFullRefresh = !cached || !cached.data || !cached.fetchedAt ||
+        isNewBusinessDay(cached.fetchedAt) ||
+        cached.data.ivPct === undefined ||
+        cached.data.preEr2wWin === undefined ||
+        cached.data.avg30_volume === undefined;
+
+      if (!needsFullRefresh) {
+        erData = cached.data;
+        const diffHours = (Date.now() - new Date(cached.fetchedAt)) / (1000 * 60 * 60);
+        if (diffHours >= 1) {
+          try {
+            const res = await fetch(`https://phx.unusualwhales.com/api/ticker/${ticker}/price/`);
+            if (res.ok) {
+              const j = await res.json();
+              const p = parseFloat(j.curr) || parseFloat(j.prev) || 0;
+              if (p > 0) {
+                erData.price = p;
+                cached.fetchedAt = new Date().toISOString();
+                await setCache(cacheKey, cached);
+              }
+            }
+          } catch {}
+        }
+      } else {
+        const fresh = await fetchEarnings(ticker);
+        if (fresh) {
+          // Merge safely so ErMove.htm cached fields (like history/mcp) aren't wiped if present
+          erData = cached && cached.data ? { ...cached.data, ...fresh } : fresh;
+          await setCache(cacheKey, { data: erData, fetchedAt: new Date().toISOString() });
+        }
+      }
+
+      if (!erData) return null;
+      const ohlcv = await fetchOhlcvCached(ticker, erData.price);
+      return { erData, ohlcv };
+    }
+
+    function evaluateCollarMetrics(item) {
+      const { ticker, erData, ohlcv } = item;
+      const price = erData.price || 0;
+      const dte = calcDte(erData.er_date);
+
+      // P ratio (straddle vs last implied / 4Q avg)
+      const sc = erData.straddle && erData.straddle != 0 ? parseFloat((parseFloat(erData.straddle) * 1.15).toFixed(1)) : 0;
+      let ec = erData.expected_move_perc && erData.expected_move_perc != 0 ? parseFloat((parseFloat(erData.expected_move_perc) * 1.15).toFixed(1)) : 0;
+      ec = ec > 0 ? ec : (erData.avgHistoricMove || 0);
+      const p_ratio = (sc > 0 && ec > 0) ? parseFloat((((sc - ec) / ec) * 100).toFixed(1)) : 999;
+
+      // Support evaluation within [-0.25..+1.0] ATR (or [-0.5..+1.0] ATR for MAs)
+      const atr14 = ohlcv ? ohlcv.atr14 : 0;
+      const atrPct = (atr14 > 0 && price > 0) ? (atr14 / price) * 100 : 0;
+      const ma50Ratio = erData.ma50 ? ((price - erData.ma50) / erData.ma50) * 100 : 0;
+      const ma200Ratio = erData.ma200 ? ((price - erData.ma200) / erData.ma200) * 100 : 0;
+
+      const supportCandidates = [];
+      if (ohlcv && atr14 > 0 && price > 0) {
+        if (ohlcv.weeklyDz) {
+          const d = (price - ohlcv.weeklyDz.high) / atr14;
+          const inZone = price >= ohlcv.weeklyDz.low - 0.25 * atr14 && d <= 1.0;
+          if (inZone) supportCandidates.push({ label: 'Wk DZ', distAtr: d, priority: 1, detail: `Weekly DZ $${ohlcv.weeklyDz.low.toFixed(2)}-$${ohlcv.weeklyDz.high.toFixed(2)} (${ohlcv.weeklyDz.date})` });
+        }
+        if (ohlcv.dailyDz) {
+          const d = (price - ohlcv.dailyDz.high) / atr14;
+          const inZone = price >= ohlcv.dailyDz.low - 0.25 * atr14 && d <= 1.0;
+          if (inZone) supportCandidates.push({ label: 'Day DZ', distAtr: d, priority: 2, detail: `Daily DZ $${ohlcv.dailyDz.low.toFixed(2)}-$${ohlcv.dailyDz.high.toFixed(2)} (${ohlcv.dailyDz.date})` });
+        }
+        if (ohlcv.trendSupport) {
+          supportCandidates.push({ label: 'Trendline', distAtr: ohlcv.trendSupport.distAtr, priority: 3, detail: `Rising Swing Lows (${ohlcv.trendSupport.date}) ~$${ohlcv.trendSupport.level.toFixed(2)}` });
+        }
+        if (erData.ma50 > 0) {
+          const d = (price - erData.ma50) / atr14;
+          if (d >= -0.5 && d <= 1.0) supportCandidates.push({ label: 'MA50', distAtr: d, priority: 4, detail: `MA50 $${erData.ma50.toFixed(2)}` });
+        }
+        if (erData.ma200 > 0) {
+          const d = (price - erData.ma200) / atr14;
+          if (d >= -0.5 && d <= 1.0) supportCandidates.push({ label: 'MA200', distAtr: d, priority: 5, detail: `MA200 $${erData.ma200.toFixed(2)}` });
+        }
+      }
+
+      supportCandidates.sort((a, b) => a.priority - b.priority || Math.abs(a.distAtr) - Math.abs(b.distAtr));
+      const bestSupport = supportCandidates[0] || null;
+      const onSupport = !!bestSupport;
+
+      // Nearest distance even if not currently on support
+      let fallbackDistAtr = 999;
+      if (ohlcv && atr14 > 0 && price > 0) {
+        const dists = [];
+        if (ohlcv.weeklyDz) dists.push((price - ohlcv.weeklyDz.high) / atr14);
+        if (ohlcv.dailyDz) dists.push((price - ohlcv.dailyDz.high) / atr14);
+        if (erData.ma50 > 0) dists.push((price - erData.ma50) / atr14);
+        if (erData.ma200 > 0) dists.push((price - erData.ma200) / atr14);
+        if (dists.length) {
+          dists.sort((a, b) => Math.abs(a) - Math.abs(b));
+          fallbackDistAtr = dists[0];
+        }
+      }
+
+      // Black-Scholes ATM Put % estimates using Unusual Whales IV
+      const sigma = (erData.ivPct || 35) / 100;
+      const dte1 = dte !== null && dte >= 0 ? dte + 5 : 30;
+      const bsPut1 = 0.3989 * sigma * Math.sqrt(dte1 / 365) * 100;
+      const estPut1Pct = (dte !== null && dte >= 0 && dte <= 45 && sc > 0)
+        ? Math.max(sc * 0.5, bsPut1)
+        : bsPut1;
+      const dte2 = (dte !== null && dte >= 0 ? dte : 30) + 105;
+      const estPut2Pct = 0.3989 * sigma * Math.sqrt(dte2 / 365) * 100;
+
+      // Peer Sympathy check (Peer DTE 0..5 while Own DTE >= 21)
+      const peers = peerCorrMap.get(ticker) || [];
+      let bestPeer = null;
+      if (dte !== null && dte >= 21) {
+        for (const p of peers) {
+          const peerItem = tickerDataMap.get(p.ticker);
+          if (!peerItem) continue;
+          const peerDte = calcDte(peerItem.erData.er_date);
+          if (peerDte !== null && peerDte >= 0 && peerDte <= 5) {
+            bestPeer = {
+              ticker: p.ticker,
+              r: p.r,
+              dte: peerDte,
+              erDate: peerItem.erData.er_date,
+              straddle: peerItem.erData.straddle
+            };
+            break;
+          }
+        }
+      }
+
+      // Strategy Matching
+      const avgVol = erData.avg30_volume || (ohlcv ? ohlcv.avgVol30 : 0);
+      const isLiquid = avgVol >= 1000000;
+      const wkTrend = ohlcv ? ohlcv.wkTrend : 'FLAT';
+      const trendOk = wkTrend !== 'DOWN';
+      const rsi14 = ohlcv ? ohlcv.rsi14 : null;
+      const ivMinusRv = (erData.ivPct > 0 && erData.rvPct > 0) ? (erData.ivPct - erData.rvPct) : null;
+
+      const isPreErTiming = dte !== null && dte >= 10 && dte <= 28;
+      const isCrossErTiming = dte !== null && dte >= 1 && dte <= 21;
+      const isPeerTiming = !!bestPeer;
+
+      const preErReady = isPreErTiming && onSupport && trendOk && isLiquid;
+      const crossErReady = isCrossErTiming && onSupport && (erData.iv_rank <= 45 || (ivMinusRv !== null && ivMinusRv <= 2)) && isLiquid;
+      const peerReady = isPeerTiming && onSupport && isLiquid;
+
+      // Active put cost depends on mode/strategy
+      const useCrossPut = (currentMode === 'CROSS_ER') || (currentMode !== 'PRE_ER' && !preErReady && !peerReady && crossErReady);
+      const activePutPct = useCrossPut ? estPut2Pct : estPut1Pct;
+
+      // Risk-Capped & Cash-Capped Position Sizing
+      const maxRiskDollarsAllowed = accountSize * (maxRiskPct / 100);
+      const maxLossPer100 = price * (activePutPct / 100) * 100;
+      const riskLots = maxLossPer100 > 0 ? Math.floor(maxRiskDollarsAllowed / maxLossPer100) : 0;
+      const buyingPower = accountSize * (useMargin ? 2 : 1);
+      const costPer100 = price * 100 * (1 + activePutPct / 100);
+      const capLots = costPer100 > 0 ? Math.floor(buyingPower / costPer100) : 0;
+      const lots = Math.min(riskLots, capLots);
+      const capitalReq = lots * costPer100;
+      const maxRiskDollars = lots * maxLossPer100;
+      const riskSizedOk = lots >= 1;
+
+      // Supply zone & Reward:Risk
+      const supplyPct = (ohlcv && ohlcv.nearestSupply && price > 0)
+        ? ((ohlcv.nearestSupply.low - price) / price) * 100
+        : null;
+      const rrRatio = (supplyPct !== null && activePutPct > 0) ? (supplyPct / activePutPct) : null;
+
+      // Ex-Dividend risk warning before target window
+      const exDivDte = calcDte(erData.next_dividend_date);
+      const targetWindowDays = useCrossPut ? dte2 : dte1;
+      const hasExDivWarning = exDivDte !== null && exDivDte >= 0 && exDivDte <= targetWindowDays;
+
+      // Setup classification
+      let setupMode = 'NONE';
+      if (preErReady && riskSizedOk) setupMode = 'PRE-ER';
+      else if (peerReady && riskSizedOk) setupMode = 'PEER';
+      else if (crossErReady && riskSizedOk) setupMode = 'CROSS-ER';
+      else if ((isPreErTiming || isCrossErTiming || isPeerTiming) && (onSupport || Math.abs(fallbackDistAtr) <= 1.5)) setupMode = 'WATCH';
+
+      // Conviction Score (0-100)
+      let score = 0;
+      if (bestSupport) {
+        if (bestSupport.label === 'Wk DZ') score += 25;
+        else if (bestSupport.label === 'Day DZ') score += 20;
+        else score += 14;
+      } else if (Math.abs(fallbackDistAtr) <= 1.5) {
+        score += 6;
+      }
+      if (wkTrend === 'UP') score += 15;
+      else if (wkTrend === 'FLAT') score += 6;
+      if (erData.iv_rank <= 35 || (ivMinusRv !== null && ivMinusRv <= 0)) score += 15;
+      else if (erData.iv_rank <= 55) score += 8;
+      if (rrRatio !== null && rrRatio >= 2.5) score += 15;
+      else if (rrRatio !== null && rrRatio >= 1.5) score += 8;
+      if (erData.preEr2wWin !== null && erData.preEr2wWin >= 62) score += 10;
+      if (isPreErTiming || isCrossErTiming || isPeerTiming) score += 10;
+      if (isLiquid) score += 5;
+      if (riskSizedOk) score += 5;
+      if (rsi14 !== null && rsi14 > 68) score -= 12;
+      if (hasExDivWarning) score -= 5;
+      score = Math.max(0, Math.min(100, Math.round(score)));
+
+      const t1 = item.t1;
+      const t1Upside = (t1 && typeof t1 === 'object' && t1.price && price > 0)
+        ? ((parseFloat(t1.price) - price) / price) * 100
+        : null;
+
+      return {
+        ticker,
+        erData,
+        ohlcv,
+        price,
+        er_date: erData.er_date,
+        dte,
+        report_time: erData.report_time,
+        p_ratio,
+        straddle: parseFloat(erData.straddle) || 0,
+        avgHistoricMove: erData.avgHistoricMove || 0,
+        preEr2wWin: erData.preEr2wWin,
+        preEr2wAvg: erData.preEr2wAvg,
+        ivPct: erData.ivPct,
+        ivMinusRv,
+        iv_rank: erData.iv_rank,
+        rsi14,
+        atr14,
+        atrPct,
+        ma50Ratio,
+        ma200Ratio,
+        wkTrend,
+        onSupport,
+        supportLabel: bestSupport ? bestSupport.label : '-',
+        supportDetail: bestSupport ? bestSupport.detail : 'Outside 1 ATR support window',
+        supportDistAtr: bestSupport ? bestSupport.distAtr : fallbackDistAtr,
+        activePutPct,
+        estPut1Pct,
+        estPut2Pct,
+        lots,
+        riskLots,
+        capLots,
+        capitalReq,
+        maxRiskDollars,
+        supplyPct,
+        supplyDetail: (ohlcv && ohlcv.nearestSupply) ? `Supply $${ohlcv.nearestSupply.low.toFixed(2)}-$${ohlcv.nearestSupply.high.toFixed(2)} (${ohlcv.nearestSupply.date})` : 'No nearby supply zone',
+        rrRatio,
+        hasExDivWarning,
+        exDivDate: erData.next_dividend_date,
+        preErReady,
+        crossErReady,
+        peerReady,
+        riskSizedOk,
+        setupMode,
+        score,
+        t1,
+        t1Upside,
+        nextPeerText: bestPeer ? `${bestPeer.ticker} (${bestPeer.dte}d, r=${bestPeer.r.toFixed(2)})` : '-',
+        nextPeerDte: bestPeer ? bestPeer.dte : 999,
+        nextPeerObj: bestPeer,
+        industry: erData.industry || '-'
+      };
+    }
+
+    function computeDynamicPeers() {
+      const entries = [];
+      for (const [ticker, item] of tickerDataMap.entries()) {
+        const rets = item.ohlcv && item.ohlcv.returns90;
+        if (!rets || rets.length < 60) continue;
+        const map = new Map();
+        for (const x of rets) map.set(x.date, x.r);
+        entries.push({ ticker, map });
+      }
+      if (entries.length < 2) return;
+
+      // Use common recent date grid from first large ticker
+      const refDates = Array.from(entries[0].map.keys()).slice(-90);
+      const D = refDates.length;
+      if (D < 50) return;
+
+      const normalized = entries.map(e => {
+        const arr = new Float64Array(D);
+        let sum = 0, count = 0;
+        for (let i = 0; i < D; i++) {
+          const v = e.map.get(refDates[i]);
+          if (v !== undefined) { arr[i] = v; sum += v; count++; }
+        }
+        if (count < 50) return null;
+        const mean = sum / D;
+        let normSq = 0;
+        for (let i = 0; i < D; i++) {
+          arr[i] -= mean;
+          normSq += arr[i] * arr[i];
+        }
+        const denom = Math.sqrt(normSq);
+        if (denom === 0) return null;
+        for (let i = 0; i < D; i++) arr[i] /= denom;
+        return { ticker: e.ticker, vec: arr };
+      }).filter(Boolean);
+
+      const resultObj = {};
+      for (let i = 0; i < normalized.length; i++) {
+        const a = normalized[i];
+        const top = [];
+        for (let j = 0; j < normalized.length; j++) {
+          if (i === j) continue;
+          const b = normalized[j];
+          let dot = 0;
+          for (let k = 0; k < D; k++) dot += a.vec[k] * b.vec[k];
+          if (dot >= 0.60) {
+            top.push({ ticker: b.ticker, r: parseFloat(dot.toFixed(3)) });
+          }
+        }
+        top.sort((x, y) => y.r - x.r);
+        const top5 = top.slice(0, 5);
+        peerCorrMap.set(a.ticker, top5);
+        resultObj[a.ticker] = top5;
+      }
+
+      setCache('Collar_peers_v1', { data: resultObj, fetchedAt: new Date().toISOString() });
+    }
+
+    function recomputeAllRows() {
+      const rawItems = Array.from(tickerDataMap.values());
+      appData = rawItems.map(evaluateCollarMetrics);
+      sortTable(currentSortColumn, currentSortDesc);
+    }
+
+    function setMode(mode, btnEl) {
+      currentMode = mode;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      recomputeAllRows();
+    }
+
+    function matchesMode(row) {
+      if (currentMode === 'ALL') return true;
+      if (currentMode === 'READY') return (row.preErReady || row.crossErReady || row.peerReady) && row.riskSizedOk;
+      if (currentMode === 'PRE_ER') return row.preErReady;
+      if (currentMode === 'CROSS_ER') return row.crossErReady;
+      if (currentMode === 'PEER') return row.peerReady;
+      return true;
+    }
+
+    function renderTableBody() {
+      const tbody = document.querySelector('#earningsTable tbody');
+      if (!tbody) return;
+
+      const thead = document.querySelector('#earningsTable thead tr');
+      if (thead) {
+        Array.from(thead.children).forEach(th => {
+          let text = th.textContent.replace(/[🔼🔽]/g, '').trim();
+          if (th.dataset.sort === currentSortColumn) {
+            text += currentSortDesc ? ' 🔽' : ' 🔼';
+          }
+          th.textContent = text;
+        });
+      }
+
+      let html = '';
+      let readyCount = 0;
+      let shownCount = 0;
+
+      for (const r of appData) {
+        if (r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER' || r.setupMode === 'PEER') readyCount++;
+        if (!matchesMode(r)) continue;
+
+        if (currentSearchQuery) {
+          const hit = r.ticker.toLowerCase().includes(currentSearchQuery) ||
+            (r.industry && r.industry.toLowerCase().includes(currentSearchQuery)) ||
+            (r.supportLabel && r.supportLabel.toLowerCase().includes(currentSearchQuery)) ||
+            (r.nextPeerText && r.nextPeerText.toLowerCase().includes(currentSearchQuery)) ||
+            (r.setupMode && r.setupMode.toLowerCase().includes(currentSearchQuery));
+          if (!hit) continue;
+        }
+        shownCount++;
+
+        let rowClass = '';
+        if (r.setupMode === 'PEER') rowClass = 'highlight-peer';
+        else if ((r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER') && r.score >= 70) rowClass = 'highlight-ready-high';
+        else if (r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER') rowClass = 'highlight-ready';
+        else if (r.setupMode === 'WATCH') rowClass = 'highlight-watch';
+
+        const badgeClass = r.setupMode === 'PRE-ER' ? 'badge-pre'
+          : r.setupMode === 'CROSS-ER' ? 'badge-cross'
+          : r.setupMode === 'PEER' ? 'badge-peer'
+          : r.setupMode === 'WATCH' ? 'badge-watch'
+          : 'badge-none';
+
+        const exDivBadge = r.hasExDivWarning ? `<span class="badge badge-warn" title="Ex-Div ${r.exDivDate} before expiry">ExDiv</span>` : '';
+        const colorNum = (val, invert = false) => {
+          if (rowClass) return '';
+          if (val === null || val === undefined || isNaN(val)) return '';
+          const pos = invert ? val < 0 : val > 0;
+          const neg = invert ? val > 0 : val < 0;
+          return pos ? 'color:#16a34a;' : neg ? 'color:#dc2626;' : '';
+        };
+
+        const dteStr = r.dte !== null ? r.dte : '-';
+        const distStr = r.supportDistAtr < 900 ? r.supportDistAtr.toFixed(2) : '-';
+        const putTitle = `Post-ER1 Put Est: ${r.estPut1Pct.toFixed(1)}% | Post-ER2 (~105d+) Put Est: ${r.estPut2Pct.toFixed(1)}%`;
+        const lotTitle = `Risk-capped: ${r.riskLots} lots | Cash/Margin-capped: ${r.capLots} lots (${r.lots * 100} shares)`;
+        const pre2wStr = r.preEr2wWin !== null ? `${r.preEr2wWin}% (${r.preEr2wAvg >= 0 ? '+' : ''}${r.preEr2wAvg}%)` : '-';
+        const ivMinusRvStr = r.ivMinusRv !== null ? r.ivMinusRv.toFixed(1) : '-';
+        const t1Str = r.t1Upside !== null ? `${r.t1Upside >= 0 ? '+' : ''}${r.t1Upside.toFixed(1)}%` : '-';
+        const t1Title = (r.t1 && typeof r.t1 === 'object') ? `$${r.t1.price} (${r.t1.firm || ''} ${r.t1.date || ''})` : '';
+
+        html += `<tr id="row-${r.ticker}" class="${rowClass}">
+          <td style="color:#000 !important;"><a href="https://unusualwhales.com/stock/${r.ticker}/options" target="_blank">${r.ticker}</a></td>
+          <td class="col-left"><span class="badge ${badgeClass}">${r.setupMode}</span>${exDivBadge}</td>
+          <td><b>${r.score}</b></td>
+          <td>${r.er_date || '-'}</td>
+          <td>${dteStr}</td>
+          <td class="col-group-divider">${r.report_time}</td>
+          <td><a href="https://finviz.com/quote.ashx?t=${r.ticker}" target="_blank">$${r.price ? r.price.toFixed(2) : '-'}</a></td>
+          <td class="col-left" title="${r.supportDetail}">${r.supportLabel}</td>
+          <td>${distStr}</td>
+          <td class="col-group-divider col-left" style="${r.wkTrend === 'UP' ? 'color:#16a34a;font-weight:600;' : r.wkTrend === 'DOWN' ? 'color:#dc2626;' : ''}">${r.wkTrend}</td>
+          <td title="${putTitle}">${r.activePutPct.toFixed(1)}%</td>
+          <td title="${lotTitle}"><b>${r.lots}</b> (${r.lots * 100})</td>
+          <td>$${Math.round(r.capitalReq).toLocaleString()}</td>
+          <td class="col-group-divider">$${Math.round(r.maxRiskDollars).toLocaleString()}</td>
+          <td title="${r.supplyDetail}">${r.supplyPct !== null ? r.supplyPct.toFixed(1) + '%' : '-'}</td>
+          <td class="col-group-divider">${r.rrRatio !== null ? r.rrRatio.toFixed(1) + 'x' : '-'}</td>
+          <td>${r.ivPct ? r.ivPct.toFixed(1) : '-'}</td>
+          <td style="${colorNum(r.ivMinusRv, true)}">${ivMinusRvStr}</td>
+          <td><a href="https://marketchameleon.com/Overview/${r.ticker}" target="_blank">${r.iv_rank < 999 ? r.iv_rank.toFixed(0) : '-'}</a></td>
+          <td><a href="https://unusualwhales.com/stock/${r.ticker}/earnings" target="_blank">${r.straddle}</a></td>
+          <td>${r.p_ratio < 999 ? r.p_ratio : '-'}</td>
+          <td class="col-group-divider">${r.avgHistoricMove ? r.avgHistoricMove.toFixed(1) : '-'}</td>
+          <td>${pre2wStr}</td>
+          <td>${r.rsi14 !== null ? r.rsi14 : '-'}</td>
+          <td>${r.atrPct ? r.atrPct.toFixed(1) + '%' : '-'}</td>
+          <td style="${colorNum(r.ma50Ratio)}">${r.ma50Ratio ? r.ma50Ratio.toFixed(1) : '-'}</td>
+          <td style="${colorNum(r.ma200Ratio)}"><a href="https://www.barchart.com/stocks/quotes/${r.ticker}/overview" target="_blank">${r.ma200Ratio ? r.ma200Ratio.toFixed(1) : '-'}</a></td>
+          <td class="col-group-divider" title="${t1Title}"><a href="https://www.tipranks.com/stocks/${r.ticker}/forecast/" target="_blank">${t1Str}</a></td>
+          <td class="col-left">${r.nextPeerObj ? `<a href="https://marketchameleon.com/Overview/${r.nextPeerObj.ticker}" target="_blank" title="ER ${r.nextPeerObj.erDate} | Straddle ${r.nextPeerObj.straddle}%">${r.nextPeerText}</a>` : '-'}</td>
+          <td class="col-industry" title="${r.industry}">${r.industry}</td>
+        </tr>`;
+      }
+
+      tbody.innerHTML = html || `<tr><td colspan="30" style="text-align:center;padding:24px;color:var(--muted-text);">No stocks match this filter yet (try "All Tickers" or adjust search/risk controls).</td></tr>`;
+      const summary = document.getElementById('summaryStats');
+      if (summary) summary.textContent = `Showing ${shownCount} / ${appData.length} | Ready Setups: ${readyCount}`;
+
+      document.querySelectorAll('#earningsTable tbody tr').forEach(row => {
+        row.onclick = function () {
+          document.querySelectorAll('#earningsTable tbody tr').forEach(r => r.classList.remove('row-selected'));
+          this.classList.add('row-selected');
+        };
+      });
+    }
+
+    function sortTable(sortKey, forceDesc = null) {
+      if (forceDesc !== null) {
+        currentSortDesc = forceDesc;
+      } else if (currentSortColumn === sortKey) {
+        currentSortDesc = !currentSortDesc;
+      } else {
+        currentSortColumn = sortKey;
+        currentSortDesc = sortKey === 'score';
+      }
+
+      const isDate = sortKey === 'er_date';
+      const isString = ['ticker', 'setupMode', 'er_date', 'report_time', 'supportLabel', 'wkTrend', 'nextPeerText', 'industry'].includes(sortKey);
+
+      appData.sort((a, b) => {
+        let valA = a[sortKey];
+        let valB = b[sortKey];
+        let res = 0;
+
+        if (isDate) {
+          const dA = parseLocalDate(valA);
+          const dB = parseLocalDate(valB);
+          res = (dA ? dA.getTime() : 9e15) - (dB ? dB.getTime() : 9e15);
+        } else if (!isString) {
+          const nA = (valA === null || valA === undefined || isNaN(valA)) ? -999999 : Number(valA);
+          const nB = (valB === null || valB === undefined || isNaN(valB)) ? -999999 : Number(valB);
+          res = nA - nB;
+        } else {
+          res = String(valA || '').localeCompare(String(valB || ''));
+        }
+        return currentSortDesc ? -res : res;
+      });
+
+      renderTableBody();
+    }
+
+    function exportTableToCSV() {
+      const rows = document.querySelectorAll('#earningsTable tr');
+      const csv = [];
+      for (const rowEl of rows) {
+        const cols = rowEl.querySelectorAll('td, th');
+        const row = [];
+        for (const col of cols) {
+          let data = col.innerText.replace(/(\r\n|\n|\r)/gm, ' ').replace(/"/g, '""').trim();
+          if (data.includes(',')) data = `"${data}"`;
+          row.push(data);
+        }
+        csv.push(row.join(','));
+      }
+      const blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'Collar_Scanner.csv';
+      link.click();
+    }
+
+    async function lazyFetchTargets(ticker) {
+      const cacheKey = `Targets_${ticker}`;
+      let cached = await getCache(cacheKey);
+      let t1 = '-';
+      if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt) && typeof cached.data.t1 === 'object') {
+        t1 = cached.data.t1;
+      } else {
+        try {
+          const res = await fetchWithRetry(`https://phx.unusualwhales.com/api/analyst_results/v2?ticker=${ticker}`);
+          if (res && res.data && res.data.length > 0) {
+            const valid = res.data.filter(item => item.price_target !== null && !isNaN(parseFloat(item.price_target)));
+            valid.sort((a, b) => new Date(b.date) - new Date(a.date));
+            if (valid.length > 0) t1 = { price: parseFloat(valid[0].price_target).toFixed(1), date: valid[0].recommendation_date, firm: valid[0].firm_name };
+            const t2 = valid.length > 1 ? { price: parseFloat(valid[1].price_target).toFixed(1), date: valid[1].recommendation_date, firm: valid[1].firm_name } : '-';
+            const t3 = valid.length > 2 ? { price: parseFloat(valid[2].price_target).toFixed(1), date: valid[2].recommendation_date, firm: valid[2].firm_name } : '-';
+            await setCache(cacheKey, { data: { t1, t2, t3 }, fetchedAt: new Date().toISOString() });
+          }
+        } catch {}
+      }
+      const entry = tickerDataMap.get(ticker);
+      if (entry) entry.t1 = t1;
+    }
+
+    async function renderTable() {
+      const progressWrapper = document.getElementById('progressWrapper');
+      const progressBarFill = document.getElementById('progressBarFill');
+      const progressText = document.getElementById('progressText');
+      if (progressWrapper) progressWrapper.style.display = 'block';
+
+      const cachedPeers = await getCache('Collar_peers_v1');
+      if (cachedPeers && cachedPeers.data && cachedPeers.fetchedAt && !isNewBusinessDay(cachedPeers.fetchedAt)) {
+        for (const [k, v] of Object.entries(cachedPeers.data)) {
+          peerCorrMap.set(k, v);
+        }
+      }
+
+      const cachedEntries = await Promise.all(tickers.map(t => getCache(`Straddle_er_${t}`)));
+      const mcCache = {};
+      tickers.forEach((t, idx) => {
+        const c = cachedEntries[idx];
+        mcCache[t] = c && c.data && c.data.marketcap ? parseFloat(c.data.marketcap) : 0;
+      });
+      tickers.sort((a, b) => mcCache[b] - mcCache[a]);
+
+      const CONCURRENCY_LIMIT = 10;
+      let index = 0;
+      let processedCount = 0;
+      const totalTickers = tickers.length;
+      const targetQueue = [];
+
+      while (index < tickers.length) {
+        const batch = tickers.slice(index, index + CONCURRENCY_LIMIT);
+        await Promise.all(batch.map(async (ticker) => {
+          const bundle = await fetchTickerBundle(ticker);
+          if (bundle) {
+            tickerDataMap.set(ticker, { ticker, erData: bundle.erData, ohlcv: bundle.ohlcv, t1: '-' });
+            targetQueue.push(ticker);
+          }
+          processedCount++;
+          if (progressBarFill && progressText) {
+            progressBarFill.style.width = `${Math.round((processedCount / totalTickers) * 100)}%`;
+            progressText.innerText = `${processedCount} / ${totalTickers}`;
+          }
+        }));
+        index += CONCURRENCY_LIMIT;
+        recomputeAllRows();
+        await new Promise(res => setTimeout(res, 150));
+      }
+
+      if (progressWrapper) progressWrapper.style.display = 'none';
+
+      // Recompute fresh dynamic peer correlations across all loaded histories & refresh table
+      computeDynamicPeers();
+      recomputeAllRows();
+
+      // Background-load T1 analyst targets for qualifying/high-priority rows first
+      targetQueue.sort((a, b) => {
+        const ra = appData.find(x => x.ticker === a);
+        const rb = appData.find(x => x.ticker === b);
+        return (rb ? rb.score : 0) - (ra ? ra.score : 0);
+      });
+      while (targetQueue.length > 0) {
+        const tBatch = targetQueue.splice(0, 10);
+        await Promise.all(tBatch.map(lazyFetchTargets));
+        await new Promise(res => setTimeout(res, 150));
+      }
+      recomputeAllRows();
+    }
+
+    function bindControls() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.body.dataset.theme = savedTheme;
+
+      const acctInput = document.getElementById('accountSizeInput');
+      const riskInput = document.getElementById('maxRiskPctInput');
+      const marginToggle = document.getElementById('marginToggle');
+      const riskLabel = document.getElementById('maxRiskDollarsLabel');
+      const searchInput = document.getElementById('searchInput');
+
+      acctInput.value = accountSize;
+      riskInput.value = maxRiskPct;
+      marginToggle.checked = useMargin;
+
+      const updateRiskUI = () => {
+        accountSize = Math.max(1000, parseFloat(acctInput.value) || 100000);
+        maxRiskPct = Math.max(0.5, parseFloat(riskInput.value) || 3);
+        useMargin = marginToggle.checked;
+        localStorage.setItem('collar_accountSize', accountSize);
+        localStorage.setItem('collar_maxRiskPct', maxRiskPct);
+        localStorage.setItem('collar_useMargin', String(useMargin));
+        riskLabel.textContent = `($${Math.round(accountSize * (maxRiskPct / 100)).toLocaleString()})`;
+        recomputeAllRows();
+      };
+
+      riskLabel.textContent = `($${Math.round(accountSize * (maxRiskPct / 100)).toLocaleString()})`;
+      acctInput.addEventListener('change', updateRiskUI);
+      riskInput.addEventListener('change', updateRiskUI);
+      marginToggle.addEventListener('change', updateRiskUI);
+
+      searchInput.addEventListener('input', (e) => {
+        currentSearchQuery = e.target.value.trim().toLowerCase();
+        renderTableBody();
+      });
+    }
+
+    bindControls();
+    renderTable();
+  </script>
+</body>
+
+</html>
