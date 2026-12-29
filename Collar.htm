@@ -451,7 +451,7 @@
         <option value="AUTO" selected>Auto (SPY/VIX)</option>
         <option value="GREEN">GREEN (1.0x)</option>
         <option value="YELLOW">YELLOW (0.5x)</option>
-        <option value="RED">RED (Mirror Short)</option>
+        <option value="RED">RED (Halt Longs / Mirror Short)</option>
       </select>
     </div>
   </div>
@@ -460,7 +460,7 @@
     <div id="summaryCounts">Ready (Executable): 0 | Watch: 0 | Peer Watch: 0 | Score70+: 0 | Quarantined: 0</div>
     <div id="unavailableNotice">
       <span class="badge badge-na">Feed Limits</span>
-      <code>IV30/IV90 TermSlope</code>, <code>OptOI</code>, <code>BidAsk%</code> unavailable on public UW feed (surfaced as <b>N/A — Check Broker</b>); <code>^VIX</code> &amp; <code>^VIX3M</code> sourced from Yahoo/CBOE.
+      <code>IV30/IV90 TermSlope</code>, <code>OptOI</code>, <code>BidAsk%</code> unavailable on public UW feed (surfaced as <b>N/A — Check Broker</b>); Regime Gate uses UW <code>SPY</code> + <code>VIX</code>.
     </div>
   </div>
 
@@ -565,8 +565,7 @@
 
     let benchmarkState = {
       spyPrice: null, spyDate: null, spySma50: null, spySma200: null,
-      vix: null, vixDate: null, vixSource: '-',
-      vix3m: null, vix3mDate: null, vixRatio: null,
+      vix: null, vixDate: null,
       dataAsOfEt: '-', isOffHoursEt: false, vixStale: false,
       regime: 'GREEN', multiplier: 1.0, reason: 'Loading benchmarks...',
       spyRetMap: new Map(),
@@ -1081,11 +1080,11 @@
       const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: 'America/New_York',
         year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short'
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
       }).formatToParts(dateObj);
       const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
       const y = get('year'), m = get('month'), d = get('day');
-      const hh = Number(get('hour')), mm = Number(get('minute'));
+      const hh = Number(get('hour')) % 24, mm = Number(get('minute'));
       const wk = get('weekday');
       const isWeekday = !['Sat', 'Sun'].includes(wk);
       const mins = hh * 60 + mm;
@@ -1097,41 +1096,8 @@
       };
     }
 
-    async function fetchYahooIndexChart(symbol) {
-      const encoded = encodeURIComponent(symbol);
-      const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encoded}?interval=1d&range=5d`;
-      const candidates = [
-        { url: yahooUrl, wrapped: false },
-        { url: `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`, wrapped: false },
-        { url: `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`, wrapped: true },
-        { url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`, wrapped: false }
-      ];
-      for (const c of candidates) {
-        try {
-          const res = await fetch(c.url);
-          if (!res.ok) continue;
-          const txt = await res.text();
-          if (!txt || txt.trim().startsWith('<')) continue;
-          let json = JSON.parse(txt);
-          if (c.wrapped && json.contents) json = JSON.parse(json.contents);
-          const result = json && json.chart && json.chart.result && json.chart.result[0];
-          if (!result || !result.meta) continue;
-          const meta = result.meta;
-          const closes = (result.indicators && result.indicators.quote && result.indicators.quote[0] && result.indicators.quote[0].close) || [];
-          const validCloses = closes.filter(v => v != null && !isNaN(v));
-          const price = Number(meta.regularMarketPrice) || (validCloses.length ? Number(validCloses[validCloses.length - 1]) : null);
-          const ts = meta.regularMarketTime || (result.timestamp && result.timestamp[result.timestamp.length - 1]);
-          const dateEt = ts ? getEtTimeInfo(new Date(ts * 1000)).dateStr : null;
-          if (price && price > 0) {
-            return { price, date: dateEt, source: 'Yahoo/CBOE' };
-          }
-        } catch {}
-      }
-      return null;
-    }
-
     async function fetchBenchmarks() {
-      const cacheKey = 'Collar_bench_v4';
+      const cacheKey = 'Collar_bench_v5';
       const cached = await getCache(cacheKey);
       const isFresh15m = cached && cached.fetchedAt && ((Date.now() - new Date(cached.fetchedAt)) < 15 * 60 * 1000);
       if (cached && cached.data && !isNewBusinessDay(cached.fetchedAt) && isFresh15m) {
@@ -1148,16 +1114,9 @@
         return { sym, history: h.history || [], curr: parseFloat(p.curr) || parseFloat(p.prev) || 0 };
       }));
 
-      // Fetch ^VIX and ^VIX3M sequentially from Yahoo/CBOE (avoids proxy rate limits)
-      const yahooVix = await fetchYahooIndexChart('^VIX');
-      await new Promise(res => setTimeout(res, 200));
-      const yahooVix3m = await fetchYahooIndexChart('^VIX3M');
-
       const payload = {
         meta: {
-          fetchedAtEt: getEtTimeInfo(new Date()).dateTimeEt,
-          yahooVix,
-          yahooVix3m
+          fetchedAtEt: getEtTimeInfo(new Date()).dateTimeEt
         }
       };
 
@@ -1187,41 +1146,18 @@
       const spy = payload.SPY || {};
       const uwVix = payload.VIX || {};
       const meta = payload.meta || {};
-      const yVix = meta.yahooVix || null;
-      const yVix3m = meta.yahooVix3m || null;
 
       benchmarkState.spyPrice = spy.lastClose || null;
       benchmarkState.spyDate = spy.lastHistDate || spy.lastDate || null;
       benchmarkState.spySma50 = spy.sma50 || null;
       benchmarkState.spySma200 = spy.sma200 || null;
-
-      if (yVix && yVix.price > 0) {
-        benchmarkState.vix = yVix.price;
-        benchmarkState.vixDate = yVix.date || benchmarkState.spyDate;
-        benchmarkState.vixSource = yVix.source;
-      } else {
-        benchmarkState.vix = uwVix.lastClose || null;
-        benchmarkState.vixDate = uwVix.lastHistDate || uwVix.lastDate || null;
-        benchmarkState.vixSource = uwVix.lastClose ? 'UW (Fallback)' : 'Unavailable';
-      }
-
-      if (yVix3m && yVix3m.price > 0) {
-        benchmarkState.vix3m = yVix3m.price;
-        benchmarkState.vix3mDate = yVix3m.date || benchmarkState.vixDate;
-      } else {
-        benchmarkState.vix3m = null;
-        benchmarkState.vix3mDate = null;
-      }
-
-      benchmarkState.vixRatio = (benchmarkState.vix !== null && benchmarkState.vix3m !== null && benchmarkState.vix3m > 0)
-        ? benchmarkState.vix / benchmarkState.vix3m
-        : null;
+      benchmarkState.vix = uwVix.lastClose || null;
+      benchmarkState.vixDate = uwVix.lastHistDate || uwVix.lastDate || null;
 
       const etNow = getEtTimeInfo(new Date());
       benchmarkState.dataAsOfEt = meta.fetchedAtEt || etNow.dateTimeEt;
       benchmarkState.isOffHoursEt = !etNow.isMarketHours;
-      benchmarkState.vixStale = Boolean(benchmarkState.vixDate && benchmarkState.spyDate && benchmarkState.vixDate < benchmarkState.spyDate) ||
-        benchmarkState.vixSource.includes('Fallback');
+      benchmarkState.vixStale = Boolean(benchmarkState.vixDate && benchmarkState.spyDate && benchmarkState.vixDate < benchmarkState.spyDate);
 
       benchmarkState.spyRetMap = new Map(Object.entries(spy.rets || {}));
       benchmarkState.sectorRetMaps = new Map();
@@ -1234,27 +1170,26 @@
     }
 
     function updateRegimeDisplay() {
-      const { spyPrice, spyDate, spySma50, spySma200, vix, vixDate, vixSource, vix3m, vixRatio, dataAsOfEt, isOffHoursEt, vixStale } = benchmarkState;
+      const { spyPrice, spyDate, spySma50, spySma200, vix, vixDate, dataAsOfEt, isOffHoursEt, vixStale } = benchmarkState;
       let regime = 'GREEN';
       let reason = 'Auto';
 
       if (regimeOverride !== 'AUTO') {
         regime = regimeOverride;
         reason = 'Manual Override';
-      } else if (vixRatio !== null && vixRatio > 1.0) {
+      } else if ((spyPrice && spySma200 && spyPrice < spySma200) || (vix !== null && vix >= 24)) {
         regime = 'RED';
-        reason = `VIX/VIX3M ${vixRatio.toFixed(2)} > 1.0 (Backwardation)`;
-      } else if (vix !== null && vix > 25) {
-        regime = 'RED';
-        reason = `VIX ${vix.toFixed(2)} > 25`;
-      } else if (spyPrice && spySma50 && spySma200) {
-        if (spyPrice < spySma50 || (vix !== null && vix >= 20)) {
-          regime = 'YELLOW';
-          reason = spyPrice < spySma50 ? `SPY $${spyPrice.toFixed(1)} < 50D $${spySma50.toFixed(1)}` : `VIX ${vix.toFixed(2)} (20-25)`;
-        } else {
-          regime = 'GREEN';
-          reason = `SPY $${spyPrice.toFixed(1)} > 50D/200D`;
-        }
+        reason = (spyPrice && spySma200 && spyPrice < spySma200)
+          ? `SPY $${spyPrice.toFixed(1)} < 200D $${spySma200.toFixed(1)}`
+          : `VIX ${vix.toFixed(2)} >= 24`;
+      } else if ((spyPrice && spySma50 && spyPrice < spySma50) || (vix !== null && vix >= 19)) {
+        regime = 'YELLOW';
+        reason = (spyPrice && spySma50 && spyPrice < spySma50)
+          ? `SPY $${spyPrice.toFixed(1)} < 50D $${spySma50.toFixed(1)}`
+          : `VIX ${vix.toFixed(2)} (19-24)`;
+      } else if (spyPrice && spySma50 && spySma200 && vix !== null && spyPrice > spySma50 && spyPrice > spySma200 && vix < 19) {
+        regime = 'GREEN';
+        reason = `SPY $${spyPrice.toFixed(1)} > 50D/200D & VIX ${vix.toFixed(2)} < 19`;
       } else {
         regime = 'YELLOW';
         reason = 'Benchmark unavailable (0.5x cautious)';
@@ -1268,17 +1203,15 @@
       const det = document.getElementById('regimeDetail');
       if (pill) {
         pill.className = `regime-pill regime-${regime}`;
-        pill.textContent = `Regime: ${regime} (${regime === 'GREEN' ? '1.0x' : regime === 'YELLOW' ? '0.5x' : 'Mirror Short'})`;
-        pill.title = `${reason} | DataAsOf: ${dataAsOfEt} | SPY: ${spyDate || 'N/A'} | VIX (${vixSource}): ${vixDate || 'N/A'}`;
+        pill.textContent = `Regime: ${regime} (${regime === 'GREEN' ? '1.0x' : regime === 'YELLOW' ? '0.5x' : 'Halt Longs'})`;
+        pill.title = `${reason} | DataAsOf: ${dataAsOfEt} | SPY: ${spyDate || 'N/A'} | VIX: ${vixDate || 'N/A'}`;
       }
       if (det) {
-        const vix3mTxt = vix3m !== null ? `${vix3m.toFixed(2)} (Ratio ${vixRatio.toFixed(2)})` : 'N/A — Check Broker';
         const showWarnBadge = isOffHoursEt || vixStale;
-        const badgeLabel = (isOffHoursEt && vixStale) ? 'OFF-HOURS / STALE' : vixStale ? 'STALE VIX' : 'OFF-HOURS / STALE';
         const warnHtml = showWarnBadge
-          ? `<span class="vix-stale-badge" title="Outside 9:30-16:00 ET or VIX_date (${escapeHtml(vixDate)}) < SPY_date (${escapeHtml(spyDate)})">${badgeLabel}</span>`
+          ? `<span class="vix-stale-badge" title="Outside 9:30-16:00 ET or VIX_date (${escapeHtml(vixDate)}) < SPY_date (${escapeHtml(spyDate)})">OFF-HOURS / STALE</span>`
           : '';
-        det.innerHTML = `DataAsOf: <b>${escapeHtml(dataAsOfEt)}</b> | SPY (${escapeHtml(spyDate || '?')}): $${spyPrice ? spyPrice.toFixed(1) : '-'} | VIX (${escapeHtml(vixDate || '?')}, ${escapeHtml(vixSource)}): ${vix !== null ? vix.toFixed(2) : '-'} | VIX3M: ${vix3mTxt}${warnHtml}`;
+        det.innerHTML = `DataAsOf: <b>${escapeHtml(dataAsOfEt)}</b> | SPY (${escapeHtml(spyDate || '?')}): $${spyPrice ? spyPrice.toFixed(1) : '-'} | VIX (${escapeHtml(vixDate || '?')}): ${vix !== null ? vix.toFixed(2) : '-'}${warnHtml}`;
       }
     }
 
