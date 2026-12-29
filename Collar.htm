@@ -77,6 +77,17 @@
     .regime-GREEN { background: #dcfce7; color: #166534; border-color: #86efac; }
     .regime-YELLOW { background: #fef9c3; color: #854d0e; border-color: #fde047; }
     .regime-RED { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .vix-stale-badge {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
 
     .controls-row {
       display: flex;
@@ -309,6 +320,22 @@
     .badge-warn { background: #ea580c; color: #fff; }
     .badge-na { background: #e2e8f0; color: #475569; font-weight: 600; }
     .badge-none { background: #e2e8f0; color: #475569; }
+    .score-provisional-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      margin-left: 4px;
+      border-radius: 50%;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: help;
+      vertical-align: middle;
+    }
 
     .detail-row td {
       text-align: left !important;
@@ -400,12 +427,13 @@
         <option value="CALL_CDS" selected>Call / CDS (Capital-Light)</option>
         <option value="COLLAR_MP">Married Put / Collar</option>
       </select>
-      <label for="putStrikePref" id="putStrikeWrap" style="display:none;">Put Strike</label>
-      <select id="putStrikePref" style="display:none;">
-        <option value="ITM" selected>Slightly ITM (&ge;Px)</option>
-        <option value="OTM">OTM (&le;Px)</option>
+      <label for="strikePrefSelect" id="strikePrefWrap" title="Shared strike selection across Call/CDS and Married Put/Collar">Strike</label>
+      <select id="strikePrefSelect">
+        <option value="ATM_LOW" selected>ATM-Low (&le;Px)</option>
+        <option value="ATM_HIGH">ATM-High (&ge;Px)</option>
       </select>
       <label title="Pre-ER put residual salvage factor (0 = worst-case full debit, 0.35 = ~35% pre-ER residual)"><input type="checkbox" id="alphaToggle"> &alpha;=0.35</label>
+      <label title="Include Ready & Score>70+ rows with <=2 Tier-2 manual-check items (flagged with !)" style="cursor:pointer;"><input type="checkbox" id="showManualCheckToggle" checked> Show Manual-Check (!)</label>
     </div>
 
     <div class="ctrl-box">
@@ -432,7 +460,7 @@
     <div id="summaryCounts">Ready (Executable): 0 | Watch: 0 | Peer Watch: 0 | Score70+: 0 | Quarantined: 0</div>
     <div id="unavailableNotice">
       <span class="badge badge-na">Feed Limits</span>
-      <code>IV30/IV90 TermSlope</code>, <code>OptOI</code>, <code>BidAsk%</code>, <code>VIX3M</code> unavailable on public UW feed (surfaced as <b>N/A — Check Broker</b>; never defaulted to 0).
+      <code>IV30/IV90 TermSlope</code>, <code>OptOI</code>, <code>BidAsk%</code> unavailable on public UW feed (surfaced as <b>N/A — Check Broker</b>); <code>^VIX</code> &amp; <code>^VIX3M</code> sourced from Yahoo/CBOE.
     </div>
   </div>
 
@@ -475,7 +503,7 @@
           <th class="col-left" data-sort="wkTrend" onclick="sortTable('wkTrend')">WkTrend</th>
           <th data-sort="exactExp" onclick="sortTable('exactExp')" title="Deterministic Monthly 3rd-Friday Expiry">ExactExp</th>
           <th class="col-left" data-sort="strikePair" onclick="sortTable('strikePair')" title="Discrete OCC Strikes">StrikePair</th>
-          <th data-sort="optCostPct" onclick="sortTable('optCostPct')" title="Dubinsky-Johannes BS Estimate (r=0.0445): Put% / SynCall% / CDS NetDebit%">StructureCost%</th>
+          <th data-sort="optCostPct" onclick="sortTable('optCostPct')" title="Dubinsky-Johannes BS Estimate (r=0.0445): EconMaxLoss% (Collar/Put) or NetDebit% (Call/CDS)">StructureCost%</th>
           <th data-sort="lots" onclick="sortTable('lots')" title="Risk-Sized Lots (max 20 in Call/CDS)">Lots</th>
           <th data-sort="capitalReq" onclick="sortTable('capitalReq')" title="Capital Required & % of Account">Capital$ (%Acct)</th>
           <th class="col-group-divider" data-sort="maxRiskDollars" onclick="sortTable('maxRiskDollars')">MaxRisk$</th>
@@ -527,15 +555,19 @@
     let expandedTicker = null;
 
     let structureMode = localStorage.getItem('collar_structureMode') || 'CALL_CDS';
-    let putStrikePref = localStorage.getItem('collar_putStrikePref') || 'ITM';
+    let strikePref = localStorage.getItem('collar_strikePref') || 'ATM_LOW';
     let alphaResidual = localStorage.getItem('collar_alphaResidual') === 'true';
+    let showManualCheck = localStorage.getItem('collar_showManualCheck') !== 'false';
     let accountSize = parseFloat(localStorage.getItem('collar_accountSize')) || 100000;
     let maxRiskPct = parseFloat(localStorage.getItem('collar_maxRiskPct')) || 1.5;
     let useMargin = localStorage.getItem('collar_useMargin') === 'true';
     let regimeOverride = localStorage.getItem('collar_regimeOverride') || 'AUTO';
 
     let benchmarkState = {
-      spyPrice: null, spySma50: null, spySma200: null, vix: null,
+      spyPrice: null, spyDate: null, spySma50: null, spySma200: null,
+      vix: null, vixDate: null, vixSource: '-',
+      vix3m: null, vix3mDate: null, vixRatio: null,
+      dataAsOfEt: '-', isOffHoursEt: false, vixStale: false,
       regime: 'GREEN', multiplier: 1.0, reason: 'Loading benchmarks...',
       spyRetMap: new Map(),
       sectorRetMaps: new Map()
@@ -555,6 +587,7 @@
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
+    dbPromise.catch(() => null);
 
     async function getCache(key) {
       try {
@@ -700,9 +733,11 @@
     function snapOccStrike(price, mode = 'NEAREST') {
       if (!price || price <= 0) return null;
       const step = occIncrement(price);
-      if (mode === 'CEIL') return Number((Math.ceil(price / step - 1e-9) * step).toFixed(2));
-      if (mode === 'FLOOR') return Number((Math.floor(price / step + 1e-9) * step).toFixed(2));
-      return Number((Math.round(price / step) * step).toFixed(2));
+      let k;
+      if (mode === 'CEIL') k = Math.ceil(price / step - 1e-9) * step;
+      else if (mode === 'FLOOR') k = Math.floor(price / step + 1e-9) * step;
+      else k = Math.round(price / step) * step;
+      return Number(Math.max(step, k).toFixed(2));
     }
 
     // Black-Scholes Exact Normal CDF & Option Pricing
@@ -1042,13 +1077,68 @@
       };
     }
 
+    function getEtTimeInfo(dateObj = new Date()) {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short'
+      }).formatToParts(dateObj);
+      const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
+      const y = get('year'), m = get('month'), d = get('day');
+      const hh = Number(get('hour')), mm = Number(get('minute'));
+      const wk = get('weekday');
+      const isWeekday = !['Sat', 'Sun'].includes(wk);
+      const mins = hh * 60 + mm;
+      const isMarketHours = isWeekday && mins >= (9 * 60 + 30) && mins < (16 * 60);
+      return {
+        dateStr: `${y}-${m}-${d}`,
+        dateTimeEt: `${y}-${m}-${d} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} ET`,
+        isMarketHours
+      };
+    }
+
+    async function fetchYahooIndexChart(symbol) {
+      const encoded = encodeURIComponent(symbol);
+      const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encoded}?interval=1d&range=5d`;
+      const candidates = [
+        { url: yahooUrl, wrapped: false },
+        { url: `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`, wrapped: false },
+        { url: `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`, wrapped: true },
+        { url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`, wrapped: false }
+      ];
+      for (const c of candidates) {
+        try {
+          const res = await fetch(c.url);
+          if (!res.ok) continue;
+          const txt = await res.text();
+          if (!txt || txt.trim().startsWith('<')) continue;
+          let json = JSON.parse(txt);
+          if (c.wrapped && json.contents) json = JSON.parse(json.contents);
+          const result = json && json.chart && json.chart.result && json.chart.result[0];
+          if (!result || !result.meta) continue;
+          const meta = result.meta;
+          const closes = (result.indicators && result.indicators.quote && result.indicators.quote[0] && result.indicators.quote[0].close) || [];
+          const validCloses = closes.filter(v => v != null && !isNaN(v));
+          const price = Number(meta.regularMarketPrice) || (validCloses.length ? Number(validCloses[validCloses.length - 1]) : null);
+          const ts = meta.regularMarketTime || (result.timestamp && result.timestamp[result.timestamp.length - 1]);
+          const dateEt = ts ? getEtTimeInfo(new Date(ts * 1000)).dateStr : null;
+          if (price && price > 0) {
+            return { price, date: dateEt, source: 'Yahoo/CBOE' };
+          }
+        } catch {}
+      }
+      return null;
+    }
+
     async function fetchBenchmarks() {
-      const cacheKey = 'Collar_bench_v2';
+      const cacheKey = 'Collar_bench_v4';
       const cached = await getCache(cacheKey);
-      if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt)) {
+      const isFresh15m = cached && cached.fetchedAt && ((Date.now() - new Date(cached.fetchedAt)) < 15 * 60 * 1000);
+      if (cached && cached.data && !isNewBusinessDay(cached.fetchedAt) && isFresh15m) {
         applyBenchmarkData(cached.data);
         return;
       }
+
       const etfList = ['SPY', 'VIX', ...new Set(Object.values(SECTOR_ETF_MAP))];
       const results = await Promise.all(etfList.map(async (sym) => {
         const [h, p] = await Promise.all([
@@ -1058,21 +1148,35 @@
         return { sym, history: h.history || [], curr: parseFloat(p.curr) || parseFloat(p.prev) || 0 };
       }));
 
-      const payload = {};
+      // Fetch ^VIX and ^VIX3M sequentially from Yahoo/CBOE (avoids proxy rate limits)
+      const yahooVix = await fetchYahooIndexChart('^VIX');
+      await new Promise(res => setTimeout(res, 200));
+      const yahooVix3m = await fetchYahooIndexChart('^VIX3M');
+
+      const payload = {
+        meta: {
+          fetchedAtEt: getEtTimeInfo(new Date()).dateTimeEt,
+          yahooVix,
+          yahooVix3m
+        }
+      };
+
       for (const item of results) {
         const candles = item.history
           .map(d => ({ date: d.date, close: parseFloat(d.close_price) }))
           .filter(d => d.date && !isNaN(d.close) && d.close > 0)
           .sort((a, b) => a.date.localeCompare(b.date));
         const closes = candles.map(c => c.close);
+        const lastHistDate = candles.length ? candles[candles.length - 1].date : null;
         const lastClose = item.curr > 0 ? item.curr : (closes[closes.length - 1] || null);
+        const lastDate = item.curr > 0 ? getEtTimeInfo(new Date()).dateStr : lastHistDate;
         const sma50 = closes.length >= 50 ? closes.slice(-50).reduce((s, v) => s + v, 0) / 50 : null;
         const sma200 = closes.length >= 200 ? closes.slice(-200).reduce((s, v) => s + v, 0) / 200 : null;
         const rets = {};
         for (let i = 1; i < candles.length; i++) {
           rets[candles[i].date] = Math.log(candles[i].close / candles[i - 1].close);
         }
-        payload[item.sym] = { lastClose, sma50, sma200, rets };
+        payload[item.sym] = { lastClose, lastDate, lastHistDate, sma50, sma200, rets };
       }
 
       await setCache(cacheKey, { data: payload, fetchedAt: new Date().toISOString() });
@@ -1081,11 +1185,44 @@
 
     function applyBenchmarkData(payload) {
       const spy = payload.SPY || {};
-      const vix = payload.VIX || {};
+      const uwVix = payload.VIX || {};
+      const meta = payload.meta || {};
+      const yVix = meta.yahooVix || null;
+      const yVix3m = meta.yahooVix3m || null;
+
       benchmarkState.spyPrice = spy.lastClose || null;
+      benchmarkState.spyDate = spy.lastHistDate || spy.lastDate || null;
       benchmarkState.spySma50 = spy.sma50 || null;
       benchmarkState.spySma200 = spy.sma200 || null;
-      benchmarkState.vix = vix.lastClose || null;
+
+      if (yVix && yVix.price > 0) {
+        benchmarkState.vix = yVix.price;
+        benchmarkState.vixDate = yVix.date || benchmarkState.spyDate;
+        benchmarkState.vixSource = yVix.source;
+      } else {
+        benchmarkState.vix = uwVix.lastClose || null;
+        benchmarkState.vixDate = uwVix.lastHistDate || uwVix.lastDate || null;
+        benchmarkState.vixSource = uwVix.lastClose ? 'UW (Fallback)' : 'Unavailable';
+      }
+
+      if (yVix3m && yVix3m.price > 0) {
+        benchmarkState.vix3m = yVix3m.price;
+        benchmarkState.vix3mDate = yVix3m.date || benchmarkState.vixDate;
+      } else {
+        benchmarkState.vix3m = null;
+        benchmarkState.vix3mDate = null;
+      }
+
+      benchmarkState.vixRatio = (benchmarkState.vix !== null && benchmarkState.vix3m !== null && benchmarkState.vix3m > 0)
+        ? benchmarkState.vix / benchmarkState.vix3m
+        : null;
+
+      const etNow = getEtTimeInfo(new Date());
+      benchmarkState.dataAsOfEt = meta.fetchedAtEt || etNow.dateTimeEt;
+      benchmarkState.isOffHoursEt = !etNow.isMarketHours;
+      benchmarkState.vixStale = Boolean(benchmarkState.vixDate && benchmarkState.spyDate && benchmarkState.vixDate < benchmarkState.spyDate) ||
+        benchmarkState.vixSource.includes('Fallback');
+
       benchmarkState.spyRetMap = new Map(Object.entries(spy.rets || {}));
       benchmarkState.sectorRetMaps = new Map();
       for (const etf of new Set(Object.values(SECTOR_ETF_MAP))) {
@@ -1097,23 +1234,26 @@
     }
 
     function updateRegimeDisplay() {
-      const { spyPrice, spySma50, spySma200, vix } = benchmarkState;
+      const { spyPrice, spyDate, spySma50, spySma200, vix, vixDate, vixSource, vix3m, vixRatio, dataAsOfEt, isOffHoursEt, vixStale } = benchmarkState;
       let regime = 'GREEN';
       let reason = 'Auto';
 
       if (regimeOverride !== 'AUTO') {
         regime = regimeOverride;
         reason = 'Manual Override';
+      } else if (vixRatio !== null && vixRatio > 1.0) {
+        regime = 'RED';
+        reason = `VIX/VIX3M ${vixRatio.toFixed(2)} > 1.0 (Backwardation)`;
       } else if (vix !== null && vix > 25) {
         regime = 'RED';
-        reason = `VIX ${vix.toFixed(1)} > 25`;
+        reason = `VIX ${vix.toFixed(2)} > 25`;
       } else if (spyPrice && spySma50 && spySma200) {
         if (spyPrice < spySma50 || (vix !== null && vix >= 20)) {
           regime = 'YELLOW';
-          reason = spyPrice < spySma50 ? `SPY $${spyPrice.toFixed(1)} < 50D $${spySma50.toFixed(1)}` : `VIX ${vix.toFixed(1)} (20-25)`;
+          reason = spyPrice < spySma50 ? `SPY $${spyPrice.toFixed(1)} < 50D $${spySma50.toFixed(1)}` : `VIX ${vix.toFixed(2)} (20-25)`;
         } else {
           regime = 'GREEN';
-          reason = `SPY $${spyPrice.toFixed(1)} > 50D/200D | VIX ${vix !== null ? vix.toFixed(1) : 'N/A'}`;
+          reason = `SPY $${spyPrice.toFixed(1)} > 50D/200D`;
         }
       } else {
         regime = 'YELLOW';
@@ -1129,9 +1269,16 @@
       if (pill) {
         pill.className = `regime-pill regime-${regime}`;
         pill.textContent = `Regime: ${regime} (${regime === 'GREEN' ? '1.0x' : regime === 'YELLOW' ? '0.5x' : 'Mirror Short'})`;
+        pill.title = `${reason} | DataAsOf: ${dataAsOfEt} | SPY: ${spyDate || 'N/A'} | VIX (${vixSource}): ${vixDate || 'N/A'}`;
       }
       if (det) {
-        det.textContent = `${reason} | VIX3M: N/A (Check Broker)`;
+        const vix3mTxt = vix3m !== null ? `${vix3m.toFixed(2)} (Ratio ${vixRatio.toFixed(2)})` : 'N/A — Check Broker';
+        const showWarnBadge = isOffHoursEt || vixStale;
+        const badgeLabel = (isOffHoursEt && vixStale) ? 'OFF-HOURS / STALE' : vixStale ? 'STALE VIX' : 'OFF-HOURS / STALE';
+        const warnHtml = showWarnBadge
+          ? `<span class="vix-stale-badge" title="Outside 9:30-16:00 ET or VIX_date (${escapeHtml(vixDate)}) < SPY_date (${escapeHtml(spyDate)})">${badgeLabel}</span>`
+          : '';
+        det.innerHTML = `DataAsOf: <b>${escapeHtml(dataAsOfEt)}</b> | SPY (${escapeHtml(spyDate || '?')}): $${spyPrice ? spyPrice.toFixed(1) : '-'} | VIX (${escapeHtml(vixDate || '?')}, ${escapeHtml(vixSource)}): ${vix !== null ? vix.toFixed(2) : '-'} | VIX3M: ${vix3mTxt}${warnHtml}`;
       }
     }
 
@@ -1370,13 +1517,13 @@
       const D = spyDates.length;
       if (D < 50) return;
 
-      // Build industry equal-weighted proxy fallback for sectors without a mapped ETF
+      // Build industry equal-weighted proxy fallback (Maps) for sectors without a mapped ETF
       const industryBuckets = new Map();
       for (const [ticker, item] of tickerDataMap.entries()) {
         const ind = (item.erData.industry || '').trim();
         if (!ind || !item.ohlcv || !item.ohlcv.returns90) continue;
         if (!industryBuckets.has(ind)) industryBuckets.set(ind, []);
-        industryBuckets.get(ind).push(item.ohlcv.returns90);
+        industryBuckets.get(ind).push({ ticker, map: new Map(item.ohlcv.returns90.map(x => [x.date, x.r])) });
       }
 
       const byIndustry = new Map();
@@ -1389,17 +1536,17 @@
         const etfSym = SECTOR_ETF_MAP[item.erData.sector];
         const secMap = etfSym ? benchmarkState.sectorRetMaps.get(etfSym) : null;
 
-        // Build industry proxy map if sector ETF unavailable
+        // Build leave-one-out industry proxy map if sector ETF unavailable (require >= 4 peers)
         let indProxyMap = null;
         if (!secMap) {
-          const bucket = industryBuckets.get(ind) || [];
-          if (bucket.length < 2) continue;
+          const bucket = (industryBuckets.get(ind) || []).filter(b => b.ticker !== ticker);
+          if (bucket.length < 3) continue;
           indProxyMap = new Map();
           for (const d of spyDates) {
             let sum = 0, cnt = 0;
-            for (const arr of bucket) {
-              const found = arr.find(x => x.date === d);
-              if (found) { sum += found.r; cnt++; }
+            for (const peerObj of bucket) {
+              const val = peerObj.map.get(d);
+              if (val !== undefined) { sum += val; cnt++; }
             }
             if (cnt > 0) indProxyMap.set(d, sum / cnt);
           }
@@ -1525,17 +1672,10 @@
       const t1Price = (t1 && typeof t1 === 'object' && t1.price) ? parseFloat(t1.price) : null;
       const t1Pct = (t1Price !== null && price > 0) ? ((t1Price - price) / price) * 100 : null;
 
-      // Quarantine checks (Phase 1.1)
+      // Quarantine checks (Phase 1.1 Tier-1 Corrupt Data only)
       const quarReasons = [];
       if (t1Pct !== null && (!Number.isFinite(t1Pct) || Math.abs(t1Pct) > 150)) {
         quarReasons.push(`Bad Target (${t1Pct.toFixed(0)}%)`);
-      }
-      if (dte !== null && dte >= 0 && dte <= 30 && (!erData.straddlePct || erData.straddlePct <= 0)) {
-        quarReasons.push('No Straddle');
-      }
-      const unconfirmedNearEr = (dte !== null && dte >= 0 && dte <= 14 && (!erData.confirmedEr || erData.report_time === '-'));
-      if (unconfirmedNearEr) {
-        quarReasons.push('Unconfirmed ER');
       }
 
       // Support Detection (STRICT: NO fallback DistATR when Support === "-")
@@ -1684,12 +1824,15 @@
       } else if (peerReact && (peerReact.direction === 'BEAR_SYMPATHY' || regimeOkForLong)) {
         candidateSetup = 'PEER-REACT';
         expectedHoldDays = 5;
-      } else if (isCrossErWindow && impOverAvg4Q !== null && impOverAvg4Q <= 1.15 && regimeOkForLong) {
+      } else if (isCrossErWindow && (impOverAvg4Q === null || impOverAvg4Q <= 1.15) && regimeOkForLong) {
         candidateSetup = 'CROSS-ER';
         expectedHoldDays = 14;
-      } else if (isPreErWindow && wkTrend !== 'DOWN' && !unconfirmedNearEr && regimeOkForLong) {
+      } else if (isPreErWindow && wkTrend !== 'DOWN' && regimeOkForLong) {
         candidateSetup = 'PRE-ER';
         expectedHoldDays = Math.max(5, dte - 2);
+      } else if (benchmarkState.regime === 'RED' && wkTrend === 'DOWN') {
+        candidateSetup = 'MIRROR-SHORT';
+        expectedHoldDays = 15;
       }
 
       // Reachable Overhead Supply Zone
@@ -1728,7 +1871,7 @@
       const qYield = erData.divYield || 0;
 
       // Strikes & Pricing by Structure Mode
-      const isBearSympathy = candidateSetup === 'PEER-REACT' && peerReact && peerReact.direction === 'BEAR_SYMPATHY';
+      const isBearSympathy = (candidateSetup === 'PEER-REACT' && peerReact && peerReact.direction === 'BEAR_SYMPATHY') || candidateSetup === 'MIRROR-SHORT';
       let strikePair = '-';
       let optCostPct = 0;
       let trueMaxRiskPerShare = 0;
@@ -1737,8 +1880,10 @@
       let noCallSell = false;
       let cashFreedPerLot = 0;
 
+      const df = Math.exp(-RISK_FREE_RATE * T);
       const kLongFloor = snapOccStrike(price, 'FLOOR');
       const kLongCeil = snapOccStrike(price, 'CEIL');
+      const kLong = (strikePref === 'ATM_HIGH') ? kLongCeil : kLongFloor;
       const kShortCall = (bestSupply && bestSupply.low > price) ? snapOccStrike(bestSupply.low, 'FLOOR') : null;
 
       // Ex-Dividend Early Assignment Guard (Phase 1.4)
@@ -1752,12 +1897,12 @@
       }
 
       if (isBearSympathy) {
-        // Bearish Put Debit Spread on negative peer crash
+        // Bearish Put Debit Spread on negative peer crash / Mirror Short
         const kPutLong = kLongCeil;
         const kPutShort = snapOccStrike(price * 0.92, 'FLOOR');
         const pLong = bsOptionPrice(false, price, kPutLong, T, RISK_FREE_RATE, qYield, sigmaEff);
         const pShort = (kPutShort < kPutLong) ? bsOptionPrice(false, price, kPutShort, T, RISK_FREE_RATE, qYield, sigmaEff) : 0;
-        const netDeb = Math.max(0.05, pLong - pShort);
+        const netDeb = Math.max(0.01, pLong - pShort);
         strikePair = (kPutShort < kPutLong) ? `P ${kPutLong}/${kPutShort}` : `P ${kPutLong}`;
         optCostPct = (netDeb / price) * 100;
         trueMaxRiskPerShare = netDeb;
@@ -1765,39 +1910,36 @@
         const maxReward = (kPutShort < kPutLong) ? Math.max(0, (kPutLong - kPutShort) - netDeb) : Math.max(0, price * 0.08 - netDeb);
         netRR = maxReward / netDeb;
       } else if (structureMode === 'CALL_CDS') {
-        const kCallLong = kLongFloor;
-        const callLongPx = bsOptionPrice(true, price, kCallLong, T, RISK_FREE_RATE, qYield, sigmaEff);
-        const validShort = kShortCall && kShortCall > kCallLong && !noCallSell;
+        const callLongPx = bsOptionPrice(true, price, kLong, T, RISK_FREE_RATE, qYield, sigmaEff);
+        const validShort = kShortCall && kShortCall > kLong && !noCallSell;
         const shortCallPx = validShort ? bsOptionPrice(true, price, kShortCall, T, RISK_FREE_RATE, qYield, sigmaEff) : 0;
-        const netDebit = Math.max(0.05, callLongPx - shortCallPx);
-        strikePair = validShort ? `C ${kCallLong}/${kShortCall}` : `C ${kCallLong}`;
+        const netDebit = Math.max(0.01, callLongPx - shortCallPx);
+        strikePair = validShort ? `C ${kLong}/${kShortCall}` : `C ${kLong}`;
         optCostPct = (netDebit / price) * 100;
         trueMaxRiskPerShare = netDebit;
         capitalPerLot = 100 * netDebit;
         cashFreedPerLot = Math.max(0, 100 * price - capitalPerLot);
         if (bestSupply) {
-          const targetPx = validShort ? kShortCall : bestSupply.low;
-          const grossGain = Math.max(0, targetPx - kCallLong);
-          netRR = (grossGain - netDebit) / netDebit;
+          const targetPx = validShort ? Math.min(bestSupply.low, kShortCall) : Math.max(bestSupply.low, kLong);
+          const econGain = targetPx * df - kLong * df - netDebit;
+          netRR = Math.max(-1.0, econGain / netDebit);
         }
       } else {
-        // Married Put / Collar
-        const kPut = (putStrikePref === 'OTM') ? kLongFloor : kLongCeil;
-        const putPx = bsOptionPrice(false, price, kPut, T, RISK_FREE_RATE, qYield, sigmaEff);
-        const validShort = kShortCall && kShortCall > price && !noCallSell;
+        // Married Put / Collar (Present-Value Carry-Adjusted Payoff Math matching Put-Call Parity)
+        const putPx = bsOptionPrice(false, price, kLong, T, RISK_FREE_RATE, qYield, sigmaEff);
+        const validShort = kShortCall && kShortCall > kLong && !noCallSell;
         const shortCallPx = validShort ? bsOptionPrice(true, price, kShortCall, T, RISK_FREE_RATE, qYield, sigmaEff) : 0;
-        const netOptCost = Math.max(0.01, putPx - shortCallPx);
-        strikePair = validShort ? `S+${kPut}P/${kShortCall}C` : `S+${kPut}P`;
-        optCostPct = (netOptCost / price) * 100;
-        trueMaxRiskPerShare = Math.max(0.01, Math.max(0, price - kPut) + netOptCost - Math.max(0, kPut - price));
-        capitalPerLot = 100 * (price + netOptCost);
-        if (supplyPct !== null && optCostPct > 0) {
-          const alpha = (candidateSetup === 'PRE-ER' && alphaResidual && !validShort) ? 0.35 : 0;
-          if (validShort) {
-            netRR = (supplyPct - optCostPct) / ((trueMaxRiskPerShare / price) * 100);
-          } else {
-            netRR = (supplyPct - (1 - alpha) * optCostPct) / ((trueMaxRiskPerShare / price) * 100);
-          }
+        const outlay = price + putPx - shortCallPx;
+        const econMaxLoss = Math.max(0.01, outlay - kLong * df);
+        strikePair = validShort ? `S+${kLong}P/${kShortCall}C` : `S+${kLong}P`;
+        trueMaxRiskPerShare = econMaxLoss;
+        optCostPct = (trueMaxRiskPerShare / price) * 100; // EconMaxLoss% (never gross ITM put price)
+        capitalPerLot = 100 * outlay;
+        if (bestSupply) {
+          const terminalAtSupply = validShort ? Math.min(bestSupply.low, kShortCall) : Math.max(bestSupply.low, kLong);
+          const econGainAtSupply = terminalAtSupply * df - outlay;
+          const alphaSalvage = (candidateSetup === 'PRE-ER' && alphaResidual && !validShort) ? 0.35 * putPx : 0;
+          netRR = Math.max(-1.0, (econGainAtSupply + alphaSalvage) / econMaxLoss);
         }
       }
 
@@ -1808,27 +1950,56 @@
       const maxRiskPerLot = 100 * trueMaxRiskPerShare;
       const rawRiskLots = maxRiskPerLot > 0 ? Math.floor(maxRiskBudget / maxRiskPerLot) : 0;
       const buyingPower = accountSize * (useMargin ? 2 : 1);
-      const capLots = capitalPerLot > 0 ? Math.floor(buyingPower / capitalPerLot) : 0;
-      const lots = (structureMode === 'CALL_CDS' || isBearSympathy)
-        ? Math.min(20, rawRiskLots, capLots)
-        : Math.min(rawRiskLots, capLots);
+      const collarMaxCap = accountSize * 0.25;
+      const capLimit = (structureMode === 'CALL_CDS' || isBearSympathy) ? buyingPower : Math.min(buyingPower, collarMaxCap);
+      const capLots = capitalPerLot > 0 ? Math.floor(capLimit / capitalPerLot) : 0;
+      const lots = Math.min(20, rawRiskLots, capLots);
       const capitalReq = lots * capitalPerLot;
       const capitalPct = accountSize > 0 ? (capitalReq / accountSize) * 100 : 0;
       const maxRiskDollars = lots * maxRiskPerLot;
 
-      // Hard Pass/Fail Gates for Ready (Phase 1.2 + Adjustment #2)
-      const supportForReady = (candidateSetup === 'PEAD') ? peadGapHold : onTightSupport;
+      // 3-Tier Missing-Data Classification
+      const noStraddleNearEr = (dte !== null && dte >= 0 && dte <= 30 && (!erData.straddlePct || erData.straddlePct <= 0));
+      const unconfirmedNearEr = (dte !== null && dte >= 0 && dte <= 14 && (!erData.confirmedEr || erData.report_time === '-'));
+      const missingExDivAmt = (exDivBeforeExp && erData.divAmt === null);
+      const missingSupplyTarget = (netRR === null && bestSupply === null && !isBearSympathy);
+      const missingHistPreOrAvg = (erData.preEr2wShrunkWin === null || erData.preEr2wMedian === null || erData.avg4Q === null);
+
+      const tier2Gaps = [];
+      if (missingSupplyTarget) tier2Gaps.push('No nearby Supply — confirm target & NetRR >= 1.5x on chart');
+      if (noStraddleNearEr) tier2Gaps.push(`Straddle% missing (DTE ${dte}d) — verify ATM Straddle% vs Avg4Q`);
+      if (unconfirmedNearEr) tier2Gaps.push(`Unconfirmed ER (DTE ${dte}d, PM/AH '-') — verify date/session`);
+      if (missingExDivAmt) tier2Gaps.push(`ExDivAmt missing (${erData.exDivDate} before ${exactExp}) — check short call risk`);
+      if (missingHistPreOrAvg) tier2Gaps.push('Missing Pre2W% or Avg4Q% history — verify prior ER drift on chart');
+
+      const tier2Tooltip = tier2Gaps.length > 0
+        ? `Validate Manually: ${tier2Gaps.map((g, i) => `${i + 1}) ${g}`).join('; ')}`
+        : '';
+
+      const hasKnownBadNetRR = (netRR !== null && netRR < 1.5);
+      const hasTier1Block = quarReasons.length > 0 ||
+        price < 15 ||
+        avgVol < 1000000 ||
+        bestSupport === null ||
+        lots === 0 ||
+        hasKnownBadNetRR;
+
+      // Hard Pass/Fail Gates for Ready (Tier-1 + Tight Support + Sizing + <=2 Tier-2 Gaps)
+      const supportForReady = (candidateSetup === 'PEAD')
+        ? peadGapHold
+        : (candidateSetup === 'MIRROR-SHORT')
+          ? (bestSupply !== null)
+          : onTightSupport;
+      const oneLotCapPct = accountSize > 0 ? (capitalPerLot / accountSize) * 100 : 999;
       const lotsGate = (structureMode === 'CALL_CDS' || isBearSympathy)
         ? (lots >= 1 && lots <= 20)
-        : (lots >= 1 && lots <= 20 && capitalPct <= 25);
-      const netRRGate = netRR !== null && netRR >= 1.5;
+        : (lots >= 1 && lots <= 20 && capitalPct <= 25 && oneLotCapPct <= 25);
 
-      const passesReadyGates = quarReasons.length === 0 &&
+      const passesReadyGates = !hasTier1Block &&
         candidateSetup !== 'NONE' &&
-        isLiquid &&
         supportForReady &&
         lotsGate &&
-        netRRGate;
+        tier2Gaps.length <= 2;
 
       // Portfolio Heat Sector Check
       const heat = computeSectorHeatStats();
@@ -1836,8 +2007,15 @@
       const sectorRiskAmt = heat.sectorRisk.get(erData.sector || 'Unknown') || 0;
       const sectorFull = sectorTradesCount >= 2 || (accountSize > 0 && (sectorRiskAmt / accountSize) * 100 >= 2.5);
 
-      // Per-Setup 0-100 Scorecards (Phase 3.1)
-      let score = 0;
+      // Per-Setup Proportional 0-100 Scorecards (Phase 3.1 + 3-Tier Missing-Data Rules)
+      let earnedPts = 0;
+      let availWeight = 0;
+      const addBucket = (weight, ptsIfKnown, isKnown = true) => {
+        if (isKnown) {
+          availWeight += weight;
+          earnedPts += ptsIfKnown;
+        }
+      };
       const supportPts = (wWk, wDay, wOther) => {
         if (!bestSupport) return 0;
         const mult = bestSupport.highVolDep ? 1.0 : 0.65;
@@ -1846,6 +2024,7 @@
         return wOther;
       };
       const trendPts = wkTrend === 'UP' ? 15 : wkTrend === 'FLAT' ? 6 : 0;
+      const hasVolData = (erData.ivRank !== null || ivMinusRvExEr !== null);
       const volEdgePts = (maxPts) => {
         if ((erData.ivRank !== null && erData.ivRank <= 35) || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0)) return maxPts;
         if (erData.ivRank !== null && erData.ivRank <= 55) return Math.round(maxPts * 0.5);
@@ -1853,62 +2032,79 @@
       };
       const rrPts = netRR === null ? 0 : netRR >= 2.5 ? 15 : netRR >= 1.8 ? 10 : netRR >= 1.5 ? 6 : 0;
 
-      const activeScoringType = candidateSetup !== 'NONE' && candidateSetup !== 'QUARANTINE'
+      const activeScoringType = (candidateSetup !== 'NONE' && candidateSetup !== 'QUARANTINE')
         ? candidateSetup
-        : (isCrossErWindow ? 'CROSS-ER' : 'PRE-ER');
+        : (dte === null || dte > 30)
+          ? 'SWING'
+          : (isCrossErWindow ? 'CROSS-ER' : 'PRE-ER');
 
-      if (activeScoringType === 'PRE-ER') {
-        score += supportPts(20, 16, 10);
-        score += trendPts;
-        score += volEdgePts(20);
-        if (impOverAvg4Q !== null) score += impOverAvg4Q <= 1.0 ? 10 : impOverAvg4Q <= 1.25 ? 5 : 0;
-        score += rrPts;
-        if (erData.preEr2wShrunkWin !== null && erData.preEr2wShrunkWin >= 66.7 && erData.preEr2wMedian >= 1.5) score += 10;
-        if (dte !== null && dte >= 12 && dte <= 18) score += 10;
-        else if (isPreErWindow) score += 5;
+      if (activeScoringType === 'SWING') {
+        // Dedicated SWING (DTE > 30) Proportional Scorecard
+        const swingSupPts = (bestSupport && distAtr !== null && distAtr >= -0.25 && distAtr <= 0.75)
+          ? (bestSupport.label === 'Wk DZ' ? 30 : bestSupport.label === 'Day DZ' ? 24 : 16)
+          : 0;
+        addBucket(30, swingSupPts, true);
+        addBucket(25, wkTrend === 'UP' ? 25 : wkTrend === 'FLAT' ? 10 : 0, true);
+        const swingVolPts = ((erData.ivRank !== null && erData.ivRank <= 35) || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0))
+          ? 25
+          : (erData.ivRank !== null && erData.ivRank <= 55) ? 14 : 0;
+        addBucket(25, swingVolPts, hasVolData);
+        const swingRrPts = netRR === null ? 0 : netRR >= 2.5 ? 20 : netRR >= 1.8 ? 14 : netRR >= 1.5 ? 8 : 0;
+        addBucket(20, swingRrPts, netRR !== null);
+      } else if (activeScoringType === 'PRE-ER') {
+        addBucket(20, supportPts(20, 16, 10), true);
+        addBucket(15, trendPts, true);
+        addBucket(20, volEdgePts(20), hasVolData);
+        addBucket(10, impOverAvg4Q !== null ? (impOverAvg4Q <= 1.0 ? 10 : impOverAvg4Q <= 1.25 ? 5 : 0) : 0, impOverAvg4Q !== null);
+        addBucket(15, rrPts, netRR !== null);
+        const hasPre2w = erData.preEr2wShrunkWin !== null && erData.preEr2wMedian !== null;
+        addBucket(10, (hasPre2w && erData.preEr2wShrunkWin >= 66.7 && erData.preEr2wMedian >= 1.5) ? 10 : 0, hasPre2w);
+        addBucket(10, (dte !== null && dte >= 12 && dte <= 18) ? 10 : (isPreErWindow ? 5 : 0), dte !== null);
       } else if (activeScoringType === 'CROSS-ER') {
-        score += supportPts(15, 12, 8);
-        score += trendPts;
-        score += volEdgePts(10);
-        if (impOverAvg4Q !== null) score += impOverAvg4Q <= 1.0 ? 25 : impOverAvg4Q <= 1.15 ? 15 : 0;
-        score += rrPts;
-        if (erData.post5dWinRate !== null && erData.post5dWinRate >= 60 && erData.beatRate >= 65) score += 15;
-        else if (erData.post5dWinRate !== null && erData.post5dWinRate >= 50) score += 8;
-        if (dte !== null && dte >= 2 && dte <= 7) score += 5;
+        addBucket(15, supportPts(15, 12, 8), true);
+        addBucket(15, trendPts, true);
+        addBucket(10, volEdgePts(10), hasVolData);
+        addBucket(25, impOverAvg4Q !== null ? (impOverAvg4Q <= 1.0 ? 25 : impOverAvg4Q <= 1.15 ? 15 : 0) : 0, impOverAvg4Q !== null);
+        addBucket(15, rrPts, netRR !== null);
+        const hasPost5d = erData.post5dWinRate !== null && erData.beatRate !== null;
+        addBucket(15, hasPost5d ? (erData.post5dWinRate >= 60 && erData.beatRate >= 65 ? 15 : erData.post5dWinRate >= 50 ? 8 : 0) : 0, hasPost5d);
+        addBucket(5, (dte !== null && dte >= 2 && dte <= 7) ? 5 : 0, dte !== null);
       } else if (activeScoringType === 'PEER-REACT') {
-        score += supportPts(20, 16, 10);
-        score += trendPts;
-        score += volEdgePts(15);
-        if (impOverAvg4Q !== null && impOverAvg4Q <= 1.15) score += 10;
-        score += rrPts;
-        if (peerReact) {
-          score += peerReact.r_resid >= 0.65 ? 20 : 12;
-          if (peerReact.tdSincePeer <= 1) score += 5;
-        }
+        addBucket(20, supportPts(20, 16, 10), true);
+        addBucket(15, trendPts, true);
+        addBucket(15, volEdgePts(15), hasVolData);
+        addBucket(10, (impOverAvg4Q !== null && impOverAvg4Q <= 1.15) ? 10 : 0, impOverAvg4Q !== null);
+        addBucket(15, rrPts, netRR !== null);
+        addBucket(25, peerReact ? ((peerReact.r_resid >= 0.65 ? 20 : 12) + (peerReact.tdSincePeer <= 1 ? 5 : 0)) : 0, true);
       } else if (activeScoringType === 'PEAD') {
-        score += peadGapHold ? 20 : supportPts(20, 16, 10);
-        score += trendPts;
-        if ((erData.ivRank !== null && erData.ivRank <= 25) || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0)) score += 25;
-        if (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.5) score += 20;
-        else if (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.0) score += 12;
-        score += rrPts;
-        if (pm && pm.daysSinceEr >= 1 && pm.daysSinceEr <= 3) score += 5;
+        addBucket(20, peadGapHold ? 20 : supportPts(20, 16, 10), true);
+        addBucket(15, trendPts, true);
+        addBucket(25, ((erData.ivRank !== null && erData.ivRank <= 25) || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0)) ? 25 : 0, hasVolData);
+        addBucket(20, (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.5) ? 20 : (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.0) ? 12 : 0, true);
+        addBucket(15, rrPts, netRR !== null);
+        addBucket(5, (pm && pm.daysSinceEr >= 1 && pm.daysSinceEr <= 3) ? 5 : 0, true);
       }
 
-      // Universal Penalties
+      let score = availWeight > 0 ? (earnedPts / availWeight) * 100 : 0;
+
+      // Universal Penalties + Tier-2 Uncertainty Haircut (-4 pts per Tier-2 missing field)
       const rsi14 = ohlcv ? ohlcv.rsi14 : null;
       if (rsi14 !== null && rsi14 > 68) score -= 12;
       if (distAtr !== null && distAtr > 0.50) score -= 6;
       if (activeScoringType === 'CROSS-ER' && erData.max8QDropPct > 18) score -= 15;
-      if (unconfirmedNearEr || (dte !== null && dte <= 30 && !erData.straddlePct)) score -= 8;
       if (sectorTradesCount >= 2) score -= 10;
+      score -= 4 * tier2Gaps.length;
       score = Math.max(0, Math.min(100, Math.round(score)));
+      if (netRR === null) score = Math.min(score, 78); // Cap NetRR === null at max Score 78
 
-      // Final Setup Classification
+      // Final Setup Classification (demote >= 3 Tier-2 gaps to Watch)
       let setupMode = 'NONE';
       let isWatch = false;
       if (quarReasons.length > 0) {
         setupMode = 'QUARANTINE';
+      } else if (tier2Gaps.length >= 3 && (candidateSetup !== 'NONE' || (score > 70 && !hasTier1Block))) {
+        setupMode = 'WATCH';
+        isWatch = true;
       } else if (passesReadyGates) {
         setupMode = candidateSetup;
       } else if (
@@ -1918,7 +2114,7 @@
       ) {
         setupMode = 'WATCH';
         isWatch = true;
-      } else if (score > 70 && bestSupport !== null) {
+      } else if (!hasTier1Block && score > 70 && tier2Gaps.length <= 2) {
         setupMode = 'SCORE70+';
       }
 
@@ -1927,11 +2123,11 @@
         : null;
       const hardExitDate = hardExitDateObj ? formatLocalDate(hardExitDateObj) : '-';
 
-      const mirrorShortOk = benchmarkState.regime === 'RED' && wkTrend === 'DOWN' && bestSupply !== null;
-      const isReadyExecutable = ['PRE-ER', 'CROSS-ER', 'PEER-REACT', 'PEAD'].includes(setupMode);
+      const mirrorShortOk = setupMode === 'MIRROR-SHORT';
+      const isReadyExecutable = ['PRE-ER', 'CROSS-ER', 'PEER-REACT', 'PEAD', 'MIRROR-SHORT'].includes(setupMode);
 
-      const brokerChecks = ['TermSlope: N/A', 'OptOI: N/A', 'BidAsk%: N/A'];
-      if (exDivBeforeExp && erData.divAmt === null) brokerChecks.push('ExDivAmt: N/A');
+      // Tier-3 Global Feed Gaps (never penalize score or count against Tier-2 <= 2 limit)
+      const brokerChecks = ['Verify OI >= 500', 'BidAsk <= 8%', 'TermSlope (IV30/IV90 <= 1.25)'];
 
       return {
         ticker,
@@ -1944,6 +2140,9 @@
         isBearSympathy,
         mirrorShortOk,
         quarReasons,
+        hasTier1Block,
+        tier2Gaps,
+        tier2Tooltip,
         unconfirmedNearEr,
         noCallSell,
         score,
@@ -1962,6 +2161,7 @@
         lots,
         capitalReq,
         capitalPct,
+        oneLotCapPct,
         cashFreed: lots * cashFreedPerLot,
         maxRiskDollars,
         effectiveRiskPct,
@@ -2022,15 +2222,18 @@
     }
 
     function matchesMode(row) {
+      const manualOk = showManualCheck || row.tier2Gaps.length === 0;
       if (currentMode === 'ALL') return true;
-      if (currentMode === 'READY') return row.isReadyExecutable;
-      if (currentMode === 'PRE_ER') return row.setupMode === 'PRE-ER';
-      if (currentMode === 'CROSS_ER') return row.setupMode === 'CROSS-ER';
-      if (currentMode === 'PEER_REACT') return row.setupMode === 'PEER-REACT';
-      if (currentMode === 'PEAD') return row.setupMode === 'PEAD';
+      if (currentMode === 'READY') return row.isReadyExecutable && manualOk;
+      if (currentMode === 'PRE_ER') return row.setupMode === 'PRE-ER' && manualOk;
+      if (currentMode === 'CROSS_ER') return row.setupMode === 'CROSS-ER' && manualOk;
+      if (currentMode === 'PEER_REACT') return row.setupMode === 'PEER-REACT' && manualOk;
+      if (currentMode === 'PEAD') return row.setupMode === 'PEAD' && manualOk;
       if (currentMode === 'PEER_WATCH') return row.isPeerWatch;
       if (currentMode === 'WATCH') return row.setupMode === 'WATCH';
-      if (currentMode === 'SCORE70') return row.score > 70 && row.setupMode !== 'QUARANTINE';
+      if (currentMode === 'SCORE70') {
+        return row.score > 70 && !row.hasTier1Block && row.tier2Gaps.length <= 2 && row.setupMode !== 'QUARANTINE' && manualOk;
+      }
       if (currentMode === 'QUARANTINE') return row.setupMode === 'QUARANTINE';
       return true;
     }
@@ -2049,10 +2252,11 @@
 
       let readyCount = 0, watchCount = 0, peerWatchCount = 0, score70Count = 0, quarCount = 0;
       for (const r of appData) {
-        if (r.isReadyExecutable) readyCount++;
+        const manualOk = showManualCheck || r.tier2Gaps.length === 0;
+        if (r.isReadyExecutable && manualOk) readyCount++;
         if (r.setupMode === 'WATCH') watchCount++;
         if (r.isPeerWatch) peerWatchCount++;
-        if (r.score > 70 && r.setupMode !== 'QUARANTINE') score70Count++;
+        if (r.score > 70 && !r.hasTier1Block && r.tier2Gaps.length <= 2 && r.setupMode !== 'QUARANTINE' && manualOk) score70Count++;
         if (r.setupMode === 'QUARANTINE') quarCount++;
       }
 
@@ -2092,13 +2296,13 @@
           : 'badge-none';
 
         const extraBadges = [];
-        if (r.isBearSympathy) extraBadges.push(`<span class="badge badge-short">BEAR_SYMPATHY</span>`);
+        if (r.setupMode === 'PEER-REACT' && r.isBearSympathy) extraBadges.push(`<span class="badge badge-short">BEAR_SYMPATHY</span>`);
         else if (r.setupMode === 'PEER-REACT') extraBadges.push(`<span class="badge badge-pre">BULL_SYMPATHY</span>`);
         if (r.mirrorShortOk) extraBadges.push(`<span class="badge badge-short">Mirror Short</span>`);
         if (r.noCallSell) extraBadges.push(`<span class="badge badge-warn" title="ExDiv ${escapeHtml(r.exDivDate)}">NO-CALL-SELL</span>`);
         if (r.unconfirmedNearEr) extraBadges.push(`<span class="badge badge-warn">Unconfirmed ER</span>`);
         if (r.quarReasons.length) extraBadges.push(`<span class="badge badge-quar">${escapeHtml(r.quarReasons.join(', '))}</span>`);
-        if (r.capitalPct > 25 && structureMode === 'COLLAR_MP') extraBadges.push(`<span class="badge badge-warn">Use Call/CDS</span>`);
+        if (r.oneLotCapPct > 25 && structureMode === 'COLLAR_MP') extraBadges.push(`<span class="badge badge-warn">Use Call/CDS</span>`);
 
         const erDisplay = `${escapeHtml(r.er_date)} (${r.dte !== null ? r.dte + 'd' : '-'} | ${escapeHtml(r.report_time)} | ${r.confirmedEr ? '✓' : '?'})`;
         const supDisplay = r.distAtr !== null ? `${escapeHtml(r.supportLabel)} (${r.distAtr.toFixed(2)})` : '-';
@@ -2106,10 +2310,14 @@
         const supPctDisplay = r.supplyPct !== null ? `${escapeHtml(r.supplyLabel)} (+${r.supplyPct.toFixed(1)}%)` : '-';
         const ivRvDisplay = `${r.ivPct !== null ? r.ivPct.toFixed(1) : '-'} / ${r.ivMinusRvExEr !== null ? (r.ivMinusRvExEr >= 0 ? '+' : '') + r.ivMinusRvExEr.toFixed(1) : '-'}`;
 
+        const scoreDisplay = r.tier2Gaps.length > 0
+          ? `<b>${r.score}</b><span class="score-provisional-icon" title="${escapeHtml(r.tier2Tooltip)}">!</span>`
+          : `<b>${r.score}</b>`;
+
         html += `<tr id="row-${escapeHtml(r.ticker)}" class="${rowClass}" onclick="toggleDetailRow('${escapeHtml(r.ticker)}')">
           <td><a href="https://unusualwhales.com/stock/${encodeURIComponent(r.ticker)}/options" target="_blank" onclick="event.stopPropagation()">${escapeHtml(r.ticker)}</a></td>
           <td class="col-left"><span class="badge ${badgeClass}">${r.setupMode}</span>${extraBadges.join('')}</td>
-          <td><b>${r.score}</b></td>
+          <td>${scoreDisplay}</td>
           <td class="col-left">${erDisplay}</td>
           <td>$${r.price ? r.price.toFixed(2) : '-'}</td>
           <td class="col-left" title="${escapeHtml(r.supportDetail)}">${supDisplay}</td>
@@ -2401,9 +2609,9 @@
       document.body.dataset.theme = localStorage.getItem('theme') || 'light';
 
       const structSel = document.getElementById('structureModeSelect');
-      const putPrefSel = document.getElementById('putStrikePref');
-      const putWrap = document.getElementById('putStrikeWrap');
+      const strikePrefSel = document.getElementById('strikePrefSelect');
       const alphaChk = document.getElementById('alphaToggle');
+      const manualChk = document.getElementById('showManualCheckToggle');
       const acctInput = document.getElementById('accountSizeInput');
       const riskInput = document.getElementById('maxRiskPctInput');
       const marginToggle = document.getElementById('marginToggle');
@@ -2412,45 +2620,40 @@
       const searchInput = document.getElementById('searchInput');
 
       structSel.value = structureMode;
-      putPrefSel.value = putStrikePref;
+      strikePrefSel.value = strikePref;
       alphaChk.checked = alphaResidual;
+      if (manualChk) manualChk.checked = showManualCheck;
       acctInput.value = accountSize;
       riskInput.value = maxRiskPct;
       marginToggle.checked = useMargin;
       regimeSel.value = regimeOverride;
 
-      const syncStructureVisibility = () => {
-        const showPut = structureMode === 'COLLAR_MP';
-        putPrefSel.style.display = showPut ? 'inline-block' : 'none';
-        putWrap.style.display = showPut ? 'inline-block' : 'none';
-      };
-      syncStructureVisibility();
-
       const updateAll = () => {
         structureMode = structSel.value;
-        putStrikePref = putPrefSel.value;
+        strikePref = strikePrefSel.value;
         alphaResidual = alphaChk.checked;
+        if (manualChk) showManualCheck = manualChk.checked;
         accountSize = Math.max(1000, parseFloat(acctInput.value) || 100000);
         maxRiskPct = Math.max(0.25, parseFloat(riskInput.value) || 1.5);
         useMargin = marginToggle.checked;
         regimeOverride = regimeSel.value;
 
         localStorage.setItem('collar_structureMode', structureMode);
-        localStorage.setItem('collar_putStrikePref', putStrikePref);
+        localStorage.setItem('collar_strikePref', strikePref);
         localStorage.setItem('collar_alphaResidual', String(alphaResidual));
+        localStorage.setItem('collar_showManualCheck', String(showManualCheck));
         localStorage.setItem('collar_accountSize', accountSize);
         localStorage.setItem('collar_maxRiskPct', maxRiskPct);
         localStorage.setItem('collar_useMargin', String(useMargin));
         localStorage.setItem('collar_regimeOverride', regimeOverride);
 
-        syncStructureVisibility();
         riskLabel.textContent = `($${Math.round(accountSize * (maxRiskPct / 100)).toLocaleString()})`;
         updateRegimeDisplay();
         recomputeAllRows();
       };
 
       riskLabel.textContent = `($${Math.round(accountSize * (maxRiskPct / 100)).toLocaleString()})`;
-      [structSel, putPrefSel, alphaChk, acctInput, riskInput, marginToggle, regimeSel].forEach(el => {
+      [structSel, strikePrefSel, alphaChk, manualChk, acctInput, riskInput, marginToggle, regimeSel].filter(Boolean).forEach(el => {
         el.addEventListener('change', updateAll);
       });
       searchInput.addEventListener('input', (e) => {
