@@ -77,7 +77,7 @@
     .regime-GREEN { background: #dcfce7; color: #166534; border-color: #86efac; }
     .regime-YELLOW { background: #fef9c3; color: #854d0e; border-color: #fde047; }
     .regime-RED { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
-    .vix-stale-badge {
+    .offhours-badge {
       display: inline-block;
       background: #fef3c7;
       color: #92400e;
@@ -402,7 +402,7 @@
     <h2>
       Collar &amp; Event Quant Scanner
       <span id="regimePill" class="regime-pill regime-GREEN">Regime: LOADING...</span>
-      <span style="font-size: 11.5px; font-weight: 500; color: var(--muted-text);" id="regimeDetail">SPY / VIX checking...</span>
+      <span style="font-size: 11.5px; font-weight: 500; color: var(--muted-text);" id="regimeDetail">SPY checking...</span>
     </h2>
     <div class="nav-links">
       <input type="text" id="searchInput" placeholder="Search Ticker / Setup / Support / Peer...">
@@ -459,7 +459,7 @@
     <div class="ctrl-box">
       <label for="regimeOverride">Regime</label>
       <select id="regimeOverride">
-        <option value="AUTO" selected>Auto (SPY/VIX)</option>
+        <option value="AUTO" selected>Auto (SPY 50D/200D)</option>
         <option value="GREEN">GREEN (1.0x)</option>
         <option value="YELLOW">YELLOW (0.5x)</option>
         <option value="RED">RED (Halt Longs / Mirror Short)</option>
@@ -471,8 +471,11 @@
     <div id="summaryCounts">Ready (Executable): 0 | Watch: 0 | Peer Watch: 0 | Score70+: 0 | Quarantined: 0</div>
     <div id="unavailableNotice">
       <span class="badge badge-na">Feed Limits</span>
-      <code>IV30/IV90 TermSlope</code>, <code>OptOI</code>, <code>BidAsk%</code> unavailable on public UW feed (surfaced as <b>N/A — Check Broker</b>); Regime Gate uses UW <code>SPY</code> + <code>VIX</code>.
+      <code>IV30/IV90 TermSlope</code>, <code>OptOI</code>, <code>BidAsk%</code> unavailable on public UW feed (surfaced as <b>N/A — Check Broker</b>); Regime Gate uses UW <code>SPY</code> vs 50D/200D SMA.
     </div>
+  </div>
+  <div id="redRegimeBanner" style="display:none;background:#fee2e2;color:#991b1b;border-bottom:2px solid #dc2626;padding:6px 16px;font-size:12px;font-weight:700;text-align:center;">
+    RED REGIME &mdash; LONGS HALTED (Bullish Score&gt;70+ suppressed; only MIRROR-SHORT / Hedge setups active)
   </div>
 
   <div id="heatDrawer" class="heat-drawer">
@@ -525,7 +528,7 @@
           <th data-sort="iv_rank" onclick="sortTable('iv_rank')">IVRank</th>
           <th data-sort="max8QDropPct" onclick="sortTable('max8QDropPct')" title="Worst 1-Day Post-ER Drop over Last 8 Quarters">Max8QDrop%</th>
           <th data-sort="stopPx" onclick="sortTable('stopPx')" title="SupportLow - 0.5*ATR14">StopPx</th>
-          <th class="col-group-divider col-event-only" data-sort="hardExitDate" onclick="sortTable('hardExitDate')" title="Hard Exit Date (ER1 - 2 trading days for PRE-ER)">HardExitDate</th>
+          <th class="col-group-divider" data-sort="hardExitDate" onclick="sortTable('hardExitDate')" title="Hard Exit Date (ER1 - 2 trading days whenever ExactExp crosses ER)">HardExitDate</th>
           <th class="col-left col-event-only" data-sort="nextPeerDte" onclick="sortTable('nextPeerDte')" title="Same-industry_type Peer (SPY+Sector OLS r_resid >= 0.45, >=3/4Q sympathy)">NextPeer (r_resid)</th>
           <th class="col-left" data-sort="industry" onclick="sortTable('industry')" title="GICS Industry">Industry</th>
           <th class="col-left" data-sort="flagsText" onclick="sortTable('flagsText')" title="Ticker-specific warnings: NO-CALL-SELL, RV>90%, Unconf ER">Flags</th>
@@ -578,8 +581,8 @@
 
     let benchmarkState = {
       spyPrice: null, spyDate: null, spySma50: null, spySma200: null,
-      vix: null, vixDate: null,
-      dataAsOfEt: '-', isOffHoursEt: false, vixStale: false,
+      spy1dPct: null, rv5: null, rv20: null,
+      dataAsOfEt: '-', isOffHoursEt: false,
       regime: 'GREEN', multiplier: 1.0, reason: 'Loading benchmarks...',
       spyRetMap: new Map(),
       sectorRetMaps: new Map()
@@ -634,15 +637,11 @@
         .replace(/'/g, '&#39;');
     }
 
-    function isNewBusinessDay(lastDateStr) {
+    function isNewBusinessDay(lastDateStr, nowDate = new Date()) {
       if (!lastDateStr) return true;
-      const lastDate = new Date(lastDateStr);
-      const now = new Date();
-      return (
-        lastDate.getFullYear() !== now.getFullYear() ||
-        lastDate.getMonth() !== now.getMonth() ||
-        lastDate.getDate() !== now.getDate()
-      );
+      const d = new Date(lastDateStr);
+      if (isNaN(d.getTime())) return true;
+      return getEtTimeInfo(d).dateStr !== getEtTimeInfo(nowDate).dateStr;
     }
 
     function parseLocalDate(dateStr) {
@@ -681,7 +680,7 @@
     function calcDte(dateStr, refDate = null) {
       const target = parseLocalDate(dateStr);
       if (!target) return null;
-      const base = refDate ? new Date(refDate) : new Date();
+      const base = refDate ? new Date(refDate) : parseLocalDate(getEtTimeInfo(new Date()).dateStr);
       base.setHours(0, 0, 0, 0);
       return Math.round((target - base) / 86400000);
     }
@@ -1089,6 +1088,14 @@
       };
     }
 
+    // Official 2026-2027 NYSE full-day market holidays
+    const NYSE_HOLIDAYS = new Set([
+      '2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25',
+      '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25',
+      '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31',
+      '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'
+    ]);
+
     function getEtTimeInfo(dateObj = new Date()) {
       const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: 'America/New_York',
@@ -1099,26 +1106,47 @@
       const y = get('year'), m = get('month'), d = get('day');
       const hh = Number(get('hour')) % 24, mm = Number(get('minute'));
       const wk = get('weekday');
+      const dateStr = `${y}-${m}-${d}`;
       const isWeekday = !['Sat', 'Sun'].includes(wk);
+      const isHoliday = NYSE_HOLIDAYS.has(dateStr);
       const mins = hh * 60 + mm;
-      const isMarketHours = isWeekday && mins >= (9 * 60 + 30) && mins < (16 * 60);
+      const isMarketHours = isWeekday && !isHoliday && mins >= (9 * 60 + 30) && mins < (16 * 60);
       return {
-        dateStr: `${y}-${m}-${d}`,
-        dateTimeEt: `${y}-${m}-${d} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} ET`,
-        isMarketHours
+        dateStr,
+        dateTimeEt: `${dateStr} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} ET`,
+        isMarketHours,
+        isHoliday
       };
     }
 
+    function calcAnnualizedVol(logRets) {
+      if (!logRets || logRets.length < 2) return null;
+      const mean = logRets.reduce((s, v) => s + v, 0) / logRets.length;
+      const variance = logRets.reduce((s, v) => s + (v - mean) * (v - mean), 0) / (logRets.length - 1);
+      return Math.sqrt(variance) * Math.sqrt(252) * 100;
+    }
+
+    function shouldUseBenchmarkCache(cached, nowDate = new Date()) {
+      if (!cached || !cached.data || !cached.fetchedAt) return false;
+      if (isNewBusinessDay(cached.fetchedAt, nowDate)) return false;
+      const isFresh15m = (nowDate.getTime() - new Date(cached.fetchedAt).getTime()) < 15 * 60 * 1000;
+      if (!isFresh15m) return false;
+      const etNow = getEtTimeInfo(nowDate);
+      const cachedWasOffHours = Boolean(cached.data.meta && cached.data.meta.cachedWasOffHours);
+      if (cachedWasOffHours && etNow.isMarketHours) return false;
+      return true;
+    }
+
     async function fetchBenchmarks() {
-      const cacheKey = 'Collar_bench_v6';
+      const cacheKey = 'Collar_bench_v7';
       const cached = await getCache(cacheKey);
-      const isFresh15m = cached && cached.fetchedAt && ((Date.now() - new Date(cached.fetchedAt)) < 15 * 60 * 1000);
-      if (cached && cached.data && !isNewBusinessDay(cached.fetchedAt) && isFresh15m) {
+      if (shouldUseBenchmarkCache(cached)) {
         applyBenchmarkData(cached.data);
         return;
       }
 
-      const etfList = ['SPY', 'VIX', ...new Set(Object.values(SECTOR_ETF_MAP))];
+      const etNow = getEtTimeInfo(new Date());
+      const etfList = ['SPY', ...new Set(Object.values(SECTOR_ETF_MAP))];
       const results = await Promise.all(etfList.map(async (sym) => {
         const [h, p] = await Promise.all([
           fetchWithRetry(`https://phx.unusualwhales.com/api/companies/${sym}/get_historical_prices?limit=260`),
@@ -1129,7 +1157,8 @@
 
       const payload = {
         meta: {
-          fetchedAtEt: getEtTimeInfo(new Date()).dateTimeEt
+          fetchedAtEt: etNow.dateTimeEt,
+          cachedWasOffHours: !etNow.isMarketHours
         }
       };
 
@@ -1138,18 +1167,32 @@
           .map(d => ({ date: d.date, close: parseFloat(d.close_price) }))
           .filter(d => d.date && !isNaN(d.close) && d.close > 0)
           .sort((a, b) => a.date.localeCompare(b.date));
-        const closes = candles.map(c => c.close);
+        const effCandles = [...candles];
+        if (item.curr > 0 && effCandles.length > 0) {
+          if (effCandles[effCandles.length - 1].date === etNow.dateStr) {
+            effCandles[effCandles.length - 1] = { date: etNow.dateStr, close: item.curr };
+          } else {
+            effCandles.push({ date: etNow.dateStr, close: item.curr });
+          }
+        }
+        const closes = effCandles.map(c => c.close);
         const lastHistDate = candles.length ? candles[candles.length - 1].date : null;
-        const prevHistDate = candles.length >= 2 ? candles[candles.length - 2].date : lastHistDate;
-        const lastClose = item.curr > 0 ? item.curr : (closes[closes.length - 1] || null);
-        const lastDate = item.curr > 0 ? getEtTimeInfo(new Date()).dateStr : lastHistDate;
+        const lastClose = closes.length ? closes[closes.length - 1] : null;
+        const lastDate = item.curr > 0 ? etNow.dateStr : lastHistDate;
         const sma50 = closes.length >= 50 ? closes.slice(-50).reduce((s, v) => s + v, 0) / 50 : null;
         const sma200 = closes.length >= 200 ? closes.slice(-200).reduce((s, v) => s + v, 0) / 200 : null;
+
         const rets = {};
-        for (let i = 1; i < candles.length; i++) {
-          rets[candles[i].date] = Math.log(candles[i].close / candles[i - 1].close);
+        const logRets = [];
+        for (let i = 1; i < effCandles.length; i++) {
+          const lr = Math.log(effCandles[i].close / effCandles[i - 1].close);
+          rets[effCandles[i].date] = lr;
+          logRets.push(lr);
         }
-        payload[item.sym] = { lastClose, lastDate, lastHistDate, prevHistDate, sma50, sma200, rets };
+        const day1Pct = closes.length >= 2 ? ((closes[closes.length - 1] / closes[closes.length - 2]) - 1) * 100 : null;
+        const rv5 = calcAnnualizedVol(logRets.slice(-5));
+        const rv20 = calcAnnualizedVol(logRets.slice(-20));
+        payload[item.sym] = { lastClose, lastDate, lastHistDate, sma50, sma200, day1Pct, rv5, rv20, rets };
       }
 
       await setCache(cacheKey, { data: payload, fetchedAt: new Date().toISOString() });
@@ -1158,7 +1201,6 @@
 
     function applyBenchmarkData(payload, nowDate = new Date()) {
       const spy = payload.SPY || {};
-      const uwVix = payload.VIX || {};
       const meta = payload.meta || {};
 
       const etNow = getEtTimeInfo(nowDate);
@@ -1168,20 +1210,12 @@
         : (spy.lastHistDate || spy.lastDate || null);
       benchmarkState.spySma50 = spy.sma50 || null;
       benchmarkState.spySma200 = spy.sma200 || null;
-      benchmarkState.vix = uwVix.lastClose || null;
-      benchmarkState.vixDate = uwVix.lastHistDate || uwVix.lastDate || null;
-
-      // During regular market hours (9:30-16:00 ET), UW VIX holds the prior EOD session close;
-      // only flag STALE VIX if VIX lags behind the previous trading day, or lags SPY off-hours.
-      const prevSpyTradingDate = (spy.lastHistDate && benchmarkState.spyDate && spy.lastHistDate < benchmarkState.spyDate)
-        ? spy.lastHistDate
-        : (spy.prevHistDate || spy.lastHistDate || benchmarkState.spyDate);
+      benchmarkState.spy1dPct = spy.day1Pct !== undefined ? spy.day1Pct : null;
+      benchmarkState.rv5 = spy.rv5 !== undefined ? spy.rv5 : null;
+      benchmarkState.rv20 = spy.rv20 !== undefined ? spy.rv20 : null;
 
       benchmarkState.dataAsOfEt = meta.fetchedAtEt || etNow.dateTimeEt;
       benchmarkState.isOffHoursEt = !etNow.isMarketHours;
-      benchmarkState.vixStale = etNow.isMarketHours
-        ? Boolean(benchmarkState.vixDate && prevSpyTradingDate && benchmarkState.vixDate < prevSpyTradingDate)
-        : Boolean(benchmarkState.vixDate && benchmarkState.spyDate && benchmarkState.vixDate < benchmarkState.spyDate);
 
       benchmarkState.spyRetMap = new Map(Object.entries(spy.rets || {}));
       benchmarkState.sectorRetMaps = new Map();
@@ -1194,26 +1228,38 @@
     }
 
     function updateRegimeDisplay() {
-      const { spyPrice, spyDate, spySma50, spySma200, vix, vixDate, dataAsOfEt, isOffHoursEt, vixStale } = benchmarkState;
+      const { spyPrice, spyDate, spySma50, spySma200, spy1dPct, rv5, rv20, dataAsOfEt, isOffHoursEt } = benchmarkState;
       let regime = 'GREEN';
       let reason = 'Auto';
 
       if (regimeOverride !== 'AUTO') {
         regime = regimeOverride;
         reason = 'Manual Override';
-      } else if ((spyPrice && spySma200 && spyPrice < spySma200) || (vix !== null && vix >= 24)) {
-        regime = 'RED';
-        reason = (spyPrice && spySma200 && spyPrice < spySma200)
-          ? `SPY $${spyPrice.toFixed(1)} < 200D $${spySma200.toFixed(1)}`
-          : `VIX ${vix.toFixed(2)} >= 24`;
-      } else if ((spyPrice && spySma50 && spyPrice < spySma50) || (vix !== null && vix >= 19)) {
-        regime = 'YELLOW';
-        reason = (spyPrice && spySma50 && spyPrice < spySma50)
-          ? `SPY $${spyPrice.toFixed(1)} < 50D $${spySma50.toFixed(1)}`
-          : `VIX ${vix.toFixed(2)} (19-24)`;
-      } else if (spyPrice && spySma50 && spySma200 && vix !== null && spyPrice >= spySma50 && spyPrice >= spySma200 && vix < 19) {
-        regime = 'GREEN';
-        reason = `SPY $${spyPrice.toFixed(1)} > 50D/200D & VIX ${vix.toFixed(2)} < 19`;
+      } else if (spyPrice && spySma50 && spySma200) {
+        const redTriggers = [];
+        if (spyPrice < spySma200) redTriggers.push(`SPY $${spyPrice.toFixed(1)} < 200D $${spySma200.toFixed(1)}`);
+        if (spy1dPct !== null && spy1dPct <= -2.5) redTriggers.push(`SPY 1d ${spy1dPct.toFixed(2)}% <= -2.5%`);
+        if (rv5 !== null && rv5 >= 22) redTriggers.push(`RV5 ${rv5.toFixed(1)}% >= 22%`);
+        if (rv20 !== null && rv20 >= 21) redTriggers.push(`RV20 ${rv20.toFixed(1)}% >= 21%`);
+
+        const yellowTriggers = [];
+        if (spyPrice < spySma50) yellowTriggers.push(`SPY $${spyPrice.toFixed(1)} < 50D $${spySma50.toFixed(1)}`);
+        if (spySma50 < spySma200) yellowTriggers.push(`Death Cross (50D $${spySma50.toFixed(1)} < 200D $${spySma200.toFixed(1)})`);
+        if (spyPrice < spySma200 * 1.003) yellowTriggers.push(`Within +0.3% of 200D ($${(spySma200 * 1.003).toFixed(1)})`);
+        if (spy1dPct !== null && spy1dPct <= -1.5) yellowTriggers.push(`SPY 1d ${spy1dPct.toFixed(2)}% <= -1.5%`);
+        if (rv5 !== null && rv5 >= 17) yellowTriggers.push(`RV5 ${rv5.toFixed(1)}% >= 17%`);
+        if (rv20 !== null && rv20 >= 16) yellowTriggers.push(`RV20 ${rv20.toFixed(1)}% >= 16%`);
+
+        if (redTriggers.length > 0) {
+          regime = 'RED';
+          reason = redTriggers[0];
+        } else if (yellowTriggers.length > 0) {
+          regime = 'YELLOW';
+          reason = yellowTriggers[0];
+        } else {
+          regime = 'GREEN';
+          reason = `SPY $${spyPrice.toFixed(1)} > 50D/200D & Calm Vol`;
+        }
       } else {
         regime = 'YELLOW';
         reason = 'Benchmark unavailable (0.5x cautious)';
@@ -1225,22 +1271,22 @@
 
       const pill = document.getElementById('regimePill');
       const det = document.getElementById('regimeDetail');
+      const day1Str = spy1dPct !== null ? `${spy1dPct >= 0 ? '+' : ''}${spy1dPct.toFixed(2)}%` : '-';
+      const rv5Str = rv5 !== null ? `${rv5.toFixed(1)}%` : '-';
+      const rv20Str = rv20 !== null ? `${rv20.toFixed(1)}%` : '-';
       if (pill) {
         pill.className = `regime-pill regime-${regime}`;
         pill.textContent = `Regime: ${regime} (${regime === 'GREEN' ? '1.0x' : regime === 'YELLOW' ? '0.5x' : 'Halt Longs'})`;
-        pill.title = `${reason} | DataAsOf: ${dataAsOfEt} | SPY: ${spyDate || 'N/A'} | VIX: ${vixDate || 'N/A'}`;
+        pill.title = `${reason} | DataAsOf: ${dataAsOfEt} | SPY (${spyDate || 'N/A'}): 1d ${day1Str}, RV5 ${rv5Str}, RV20 ${rv20Str}`;
       }
       if (det) {
-        const showWarnBadge = isOffHoursEt || vixStale;
-        const badgeLabel = (isOffHoursEt && vixStale) ? 'OFF-HOURS / STALE' : isOffHoursEt ? 'OFF-HOURS' : 'STALE VIX';
-        const vixDateLabel = (!isOffHoursEt && !vixStale && vixDate && spyDate && vixDate < spyDate)
-          ? `${vixDate} EOD`
-          : (vixDate || '?');
-        const warnHtml = showWarnBadge
-          ? `<span class="vix-stale-badge" title="Outside 9:30-16:00 ET or VIX_date (${escapeHtml(vixDate)}) lagging previous close">${badgeLabel}</span>`
+        const warnHtml = isOffHoursEt
+          ? `<span class="offhours-badge" title="Outside 9:30-16:00 ET or NYSE holiday">OFF-HOURS</span>`
           : '';
-        det.innerHTML = `DataAsOf: <b>${escapeHtml(dataAsOfEt)}</b> | SPY (${escapeHtml(spyDate || '?')}): $${spyPrice ? spyPrice.toFixed(1) : '-'} | VIX (${escapeHtml(vixDateLabel)}): ${vix !== null ? vix.toFixed(2) : '-'}${warnHtml}`;
+        det.innerHTML = `DataAsOf: <b>${escapeHtml(dataAsOfEt)}</b> | SPY (${escapeHtml(spyDate || '?')}): $${spyPrice ? spyPrice.toFixed(1) : '-'} (${day1Str}) | 50D $${spySma50 ? spySma50.toFixed(1) : '-'} / 200D $${spySma200 ? spySma200.toFixed(1) : '-'} | RV5: ${rv5Str} | RV20: ${rv20Str} | <b>${escapeHtml(reason)}</b>${warnHtml}`;
       }
+      const redBanner = document.getElementById('redRegimeBanner');
+      if (redBanner) redBanner.style.display = regime === 'RED' ? 'block' : 'none';
     }
 
     async function fetchOhlcvCached(ticker, latestPrice, pastErDates, lastCompletedEr) {
@@ -1273,7 +1319,7 @@
 
         if (!json.data || json.data.length === 0) return null;
 
-        const todayStr = formatLocalDate(new Date());
+        const todayStr = getEtTimeInfo(new Date()).dateStr;
         // Separate upcoming/next vs last completed
         let next = json.data[json.data.length - 1];
         let lastCompleted = null;
@@ -1423,15 +1469,36 @@
         const diffHours = (Date.now() - new Date(cached.fetchedAt)) / 3600000;
         if (diffHours >= 1) {
           try {
-            const res = await fetch(`https://phx.unusualwhales.com/api/ticker/${ticker}/price/`);
-            if (res.ok) {
-              const j = await res.json();
-              const p = parseFloat(j.curr) || parseFloat(j.prev) || 0;
-              if (p > 0) {
-                erData.price = p;
-                cached.fetchedAt = new Date().toISOString();
-                await setCache(cacheKey, cached);
+            const [resPrice, resIv, resEr] = await Promise.all([
+              fetch(`https://phx.unusualwhales.com/api/ticker/${ticker}/price/`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`https://phx.unusualwhales.com/api/volatility/${ticker}/stats`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`https://phx.unusualwhales.com/api/companies_earnings/historic/${ticker}`).then(r => r.ok ? r.json() : null).catch(() => null)
+            ]);
+            let changed = false;
+            if (resPrice) {
+              const p = parseFloat(resPrice.curr) || parseFloat(resPrice.prev) || 0;
+              if (p > 0) { erData.price = p; changed = true; }
+            }
+            if (resIv && resIv.data) {
+              const ivD = resIv.data;
+              if (ivD.iv) erData.ivPct = parseFloat(ivD.iv) * 100;
+              if (ivD.rv) erData.rvPct = parseFloat(ivD.rv) * 100;
+              if (ivD.iv_rank) erData.ivRank = parseFloat(ivD.iv_rank);
+              changed = true;
+            }
+            if (resEr && Array.isArray(resEr.data) && resEr.data.length > 0) {
+              const nxt = resEr.data[resEr.data.length - 1];
+              const rawExp = parseFloat(nxt.expected_move_perc);
+              if (!isNaN(rawExp) && rawExp > 0) erData.straddlePct = rawExp * 100;
+              if (nxt.report_time && nxt.report_time !== 'unknown') {
+                erData.report_time = nxt.report_time === 'premarket' ? 'PM' : nxt.report_time === 'postmarket' ? 'AH' : nxt.report_time;
+                erData.confirmedEr = (nxt.source === 'company') || (erData.report_time !== '-');
               }
+              changed = true;
+            }
+            if (changed) {
+              cached.fetchedAt = new Date().toISOString();
+              await setCache(cacheKey, cached);
             }
           } catch {}
         }
@@ -1544,31 +1611,14 @@
         const beta = solve3x3(A, b);
         if (!beta) continue;
 
-        // Compute normalized residual vector on spyDates grid
+        // Store residual map over valid overlapping trading days (never zero-pad missing days)
         const residMap = new Map();
         for (const r of rows) {
           residMap.set(r.d, r.ys - (beta[0] + beta[1] * r.x1 + beta[2] * r.x2));
         }
 
-        const vec = new Float64Array(D);
-        let sum = 0;
-        for (let i = 0; i < D; i++) {
-          const val = residMap.get(spyDates[i]) || 0;
-          vec[i] = val;
-          sum += val;
-        }
-        const mean = sum / D;
-        let normSq = 0;
-        for (let i = 0; i < D; i++) {
-          vec[i] -= mean;
-          normSq += vec[i] * vec[i];
-        }
-        const denom = Math.sqrt(normSq);
-        if (denom === 0) continue;
-        for (let i = 0; i < D; i++) vec[i] /= denom;
-
         if (!byIndustry.has(ind)) byIndustry.set(ind, []);
-        byIndustry.get(ind).push({ ticker, vec, item });
+        byIndustry.get(ind).push({ ticker, residMap, item });
       }
 
       peerCorrMap = new Map();
@@ -1579,8 +1629,31 @@
           for (let j = 0; j < group.length; j++) {
             if (i === j) continue;
             const b = group[j];
-            let dot = 0;
-            for (let k = 0; k < D; k++) dot += a.vec[k] * b.vec[k];
+            // Exact intersection of common trading dates between a and b
+            const aVals = [], bVals = [];
+            for (const d of spyDates) {
+              const va = a.residMap.get(d);
+              const vb = b.residMap.get(d);
+              if (va !== undefined && vb !== undefined) {
+                aVals.push(va);
+                bVals.push(vb);
+              }
+            }
+            const nCommon = aVals.length;
+            if (nCommon < 30) continue;
+            const meanA = aVals.reduce((s, v) => s + v, 0) / nCommon;
+            const meanB = bVals.reduce((s, v) => s + v, 0) / nCommon;
+            let num = 0, denA = 0, denB = 0;
+            for (let k = 0; k < nCommon; k++) {
+              const da = aVals[k] - meanA;
+              const db = bVals[k] - meanB;
+              num += da * db;
+              denA += da * da;
+              denB += db * db;
+            }
+            const denom = Math.sqrt(denA * denB);
+            if (denom === 0) continue;
+            const dot = num / denom;
             if (dot < 0.45) continue;
 
             // Verify historical >= 3/4 quarters positive sympathy reaction on peer b's ER dates
@@ -1701,7 +1774,6 @@
       const onTightSupport = bestSupport !== null && bestSupport.distAtr >= -0.25 && bestSupport.distAtr <= 0.50;
       const onWatchSupport = bestSupport !== null && bestSupport.distAtr > 0.50 && bestSupport.distAtr <= 1.00;
       const distAtr = bestSupport ? bestSupport.distAtr : null; // NEVER fallback when Support === "-"
-      const stopPx = (bestSupport && atr14 > 0) ? Math.max(0.01, bestSupport.low - 0.5 * atr14) : null;
 
       // PEAD Check (1..5 trading days post-ER)
       const pm = ohlcv ? ohlcv.peadMetrics : null;
@@ -1713,6 +1785,7 @@
       const peers = peerCorrMap.get(ticker) || [];
       let peerWatch = null;
       let peerReact = null;
+      const tdSincePeerNow = parseLocalDate(getEtTimeInfo(new Date()).dateStr);
       if (dte !== null && dte >= 21 && erData.industry && erData.industry.trim() !== '') {
         for (const p of peers) {
           const peerItem = tickerDataMap.get(p.ticker);
@@ -1725,7 +1798,7 @@
           const pLast = peerItem.erData.lastCompletedSummary;
           if (!peerReact && pLast && pLast.report_date && pLast.post_1d !== null && Math.abs(pLast.post_1d) >= 0.04) {
             const pIsPm = pLast.report_time === 'premarket' || pLast.report_time === 'bmo';
-            const tdSincePeer = calcTradingDaysBetween(pLast.report_date, new Date()) - (pIsPm ? 0 : 1);
+            const tdSincePeer = calcTradingDaysBetween(pLast.report_date, tdSincePeerNow) - (pIsPm ? 0 : 1);
             if (tdSincePeer >= 0 && tdSincePeer <= 2 && ohlcv && ohlcv.closeByDate) {
               const pMovePct = pLast.post_1d * 100;
               const aDates = Object.keys(ohlcv.closeByDate).sort();
@@ -1805,22 +1878,27 @@
       const bestSupply = [liveDailySz, liveWeeklySz].filter(Boolean).sort((a, b) => a.low - b.low)[0] || null;
       const supplyPct = (bestSupply && price > 0) ? Math.max(0, ((bestSupply.low - price) / price) * 100) : null;
       const supplyLabel = bestSupply ? `${bestSupply.tf} SZ $${bestSupply.low.toFixed(1)}` : '-';
+      const stopPx = (candidateSetup === 'MIRROR-SHORT')
+        ? ((bestSupply && atr14 > 0) ? bestSupply.high + 0.5 * atr14 : null)
+        : ((bestSupport && atr14 > 0) ? Math.max(0.01, bestSupport.low - 0.5 * atr14) : null);
 
-      // Deterministic Monthly Expiry & Discrete OCC Strikes (Phase 1.3)
-      const today = new Date();
+      // Deterministic Monthly Expiry & Discrete OCC Strikes (Phase 1.3 — NEVER use expired ER dates)
+      const todayEt = parseLocalDate(getEtTimeInfo(new Date()).dateStr);
+      const stalePastEr = (dte !== null && dte < -7);
       let exactExpObj = null;
       let nER = 1;
       if (candidateSetup === 'PEAD') {
-        exactExpObj = nextThirdFriday(addCalendarDays(today, 45), 0);
+        exactExpObj = nextThirdFriday(addCalendarDays(todayEt, 45), 0);
         nER = 0;
-      } else if (candidateSetup === 'CROSS-ER' && erData.er_date !== 'N/A') {
+      } else if (candidateSetup === 'CROSS-ER' && erData.er_date !== 'N/A' && dte !== null && dte >= 0) {
         exactExpObj = nextThirdFriday(addCalendarDays(erData.er_date, 95), 0);
         nER = 2;
-      } else if (erData.er_date !== 'N/A') {
+      } else if (erData.er_date !== 'N/A' && dte !== null && dte >= 0) {
         exactExpObj = nextThirdFriday(erData.er_date, 2);
         nER = 1;
       } else {
-        exactExpObj = nextThirdFriday(addCalendarDays(today, 30), 0);
+        // Forward 45-60 DTE when er_date missing or already in the past (dte < 0)
+        exactExpObj = nextThirdFriday(addCalendarDays(todayEt, 45), 0);
         nER = 0;
       }
       const T = exactExpObj ? Math.max(exactExpObj.dte, 1) / 365 : 30 / 365;
@@ -1935,6 +2013,7 @@
       if (unconfirmedNearEr) tier2Gaps.push(`Unconfirmed ER (DTE ${dte}d, PM/AH '-') — verify date/session`);
       if (missingExDivAmt) tier2Gaps.push(`ExDivAmt missing (${erData.exDivDate} before ${exactExp}) — check short call risk`);
       if (missingHistPreOrAvg) tier2Gaps.push('Missing Pre2W% or Avg4Q% history — verify prior ER drift on chart');
+      if (stalePastEr) tier2Gaps.push(`Stale ER date (${erData.er_date}, ${dte}d) — next earnings date not posted`);
 
       const tier2Tooltip = tier2Gaps.length > 0
         ? `Validate Manually: ${tier2Gaps.map((g, i) => `${i + 1}) ${g}`).join('; ')}`
@@ -1945,7 +2024,11 @@
       const highRvScoreBlock = (rvExEr !== null && rvExEr > 100);
       const supplyDistAtr = (bestSupply && atr14 > 0) ? (bestSupply.low - price) / atr14 : null;
       const onTightSupply = supplyDistAtr !== null && supplyDistAtr >= -0.25 && supplyDistAtr <= 0.50;
-      const zonePresentForMode = (candidateSetup === 'MIRROR-SHORT') ? (bestSupply !== null) : (bestSupport !== null);
+      const zonePresentForMode = (candidateSetup === 'MIRROR-SHORT')
+        ? (bestSupply !== null)
+        : (candidateSetup === 'PEAD')
+          ? peadGapHold
+          : (bestSupport !== null);
       const hasTier1Block = quarReasons.length > 0 ||
         price < 15 ||
         avgVol < 1000000 ||
@@ -2064,15 +2147,21 @@
 
       // Universal Penalties + Tier-2 Uncertainty Haircut (-4 pts per Tier-2 missing field)
       const rsi14 = ohlcv ? ohlcv.rsi14 : null;
-      if (rsi14 !== null && rsi14 > 68) score -= 12;
-      if (distAtr !== null && distAtr > 0.50) score -= 6;
+      if (activeScoringType === 'MIRROR-SHORT') {
+        if (rsi14 !== null && rsi14 < 32) score -= 12;
+        if (supplyDistAtr !== null && supplyDistAtr > 0.50) score -= 6;
+      } else {
+        if (rsi14 !== null && rsi14 > 68) score -= 12;
+        if (distAtr !== null && distAtr > 0.50) score -= 6;
+      }
       if (activeScoringType === 'CROSS-ER' && erData.max8QDropPct > 18) score -= 15;
       if (sectorTradesCount >= 2) score -= 10;
       score -= 4 * tier2Gaps.length;
       score = Math.max(0, Math.min(100, Math.round(score)));
       if (netRR === null) score = Math.min(score, 78); // Cap NetRR === null at max Score 78
 
-      const score70Eligible = !hasTier1Block &&
+      const score70Eligible = benchmarkState.regime !== 'RED' &&
+        !hasTier1Block &&
         bestSupport !== null &&
         candidateSetup !== 'MIRROR-SHORT' &&
         !highRvScoreBlock &&
@@ -2106,31 +2195,41 @@
         const fails = [];
         if (price < 15) fails.push({ tag: 'Px<$15', msg: `Price $${price.toFixed(2)} < $15` });
         if (avgVol < 1000000) fails.push({ tag: 'Vol<1M', msg: `Avg30 Vol ${Math.round(avgVol).toLocaleString()} < 1,000,000` });
-        if (bestSupport === null) fails.push({ tag: 'NoSup', msg: 'No support within [-0.25, +1.0] ATR14' });
-        if (lots === 0) fails.push({ tag: (structureMode === 'COLLAR_MP' && oneLotCapPct > 25) ? 'Cap>25%' : 'Lots=0', msg: (structureMode === 'COLLAR_MP' && oneLotCapPct > 25) ? `1 lot cap ${oneLotCapPct.toFixed(1)}% > 25%` : 'Risk-capped size = 0 lots' });
-        if (netRR !== null && netRR < 1.5) fails.push({ tag: 'RR<1.5', msg: `Net R:R ${netRR.toFixed(2)}x < 1.50x` });
-        if (highRvScoreBlock) fails.push({ tag: 'RV>100%', msg: `RV_exER ${rvExEr.toFixed(1)}% > 100% excluded from Score>70+` });
-        if (distAtr !== null && distAtr > 0.50) fails.push({ tag: 'Dist>0.5', msg: `DistATR ${distAtr.toFixed(2)} > +0.50` });
-        if (distAtr !== null && distAtr < -0.25) fails.push({ tag: 'Dist<-0.25', msg: `DistATR ${distAtr.toFixed(2)} < -0.25` });
-        if (benchmarkState.regime === 'RED') fails.push({ tag: 'RegimeRED', msg: 'Regime RED halts new longs' });
-        else if (isPreErWindow && wkTrend === 'DOWN') fails.push({ tag: 'WkDOWN', msg: 'Weekly Trend DOWN blocks PRE-ER' });
-        else if (isCrossErWindow && impOverAvg4Q !== null && impOverAvg4Q > 1.15) fails.push({ tag: 'Imp>1.15x', msg: `Imp/Avg4Q ${impOverAvg4Q.toFixed(2)}x > 1.15x` });
+        if (candidateSetup === 'MIRROR-SHORT') {
+          if (bestSupply === null) fails.push({ tag: 'NoSupZone', msg: 'No reachable overhead Supply Zone' });
+          if (lots === 0) fails.push({ tag: 'Lots=0', msg: 'Risk-capped size = 0 lots' });
+          if (netRR !== null && netRR < 1.5) fails.push({ tag: 'NetRR<1.5', msg: `Net R:R ${netRR.toFixed(2)}x < 1.50x` });
+          if (supplyDistAtr !== null && supplyDistAtr > 0.50) fails.push({ tag: 'SupDist>0.5', msg: `Supply DistATR ${supplyDistAtr.toFixed(2)} > +0.50` });
+          if (supplyDistAtr !== null && supplyDistAtr < -0.25) fails.push({ tag: 'SupDist<-0.25', msg: `Supply DistATR ${supplyDistAtr.toFixed(2)} < -0.25` });
+        } else {
+          if (bestSupport === null) fails.push({ tag: 'NoSup', msg: 'No support within [-0.25, +1.0] ATR14' });
+          if (lots === 0) fails.push({ tag: (structureMode === 'COLLAR_MP' && oneLotCapPct > 25) ? 'Cap>25%' : 'Lots=0', msg: (structureMode === 'COLLAR_MP' && oneLotCapPct > 25) ? `1 lot cap ${oneLotCapPct.toFixed(1)}% > 25%` : 'Risk-capped size = 0 lots' });
+          if (netRR !== null && netRR < 1.5) fails.push({ tag: 'NetRR<1.5', msg: `Net R:R ${netRR.toFixed(2)}x < 1.50x` });
+          if (highRvScoreBlock) fails.push({ tag: 'RV>100%', msg: `RV_exER ${rvExEr.toFixed(1)}% > 100% excluded from Score>70+` });
+          if (distAtr !== null && distAtr > 0.50) fails.push({ tag: 'Dist>0.5', msg: `DistATR ${distAtr.toFixed(2)} > +0.50` });
+          if (distAtr !== null && distAtr < -0.25) fails.push({ tag: 'Dist<-0.25', msg: `DistATR ${distAtr.toFixed(2)} < -0.25` });
+          if (benchmarkState.regime === 'RED') fails.push({ tag: 'RegimeRED', msg: 'Regime RED halts new longs' });
+          else if (isPreErWindow && wkTrend === 'DOWN') fails.push({ tag: 'WkDOWN', msg: 'Weekly Trend DOWN blocks PRE-ER' });
+          else if (isCrossErWindow && impOverAvg4Q !== null && impOverAvg4Q > 1.15) fails.push({ tag: 'Imp>1.15x', msg: `Imp/Avg4Q ${impOverAvg4Q.toFixed(2)}x > 1.15x` });
+        }
         if (!fails.length) fails.push({ tag: (dte !== null && dte > 21) ? 'DTE>21' : 'Score<=70', msg: (dte !== null && dte > 21) ? `Outside 21d ER window & Score ${score} <= 70` : `Score ${score} <= 70` });
         noneReason = fails[0].tag;
         noneReasonDetail = fails.map(f => f.msg).join(' | ');
       }
 
+      const validFutureEr = !stalePastEr && erData.er_date !== 'N/A' && dte !== null && dte >= 0;
+      const expCrossesEr = validFutureEr && exactExp !== '-' && exactExp > erData.er_date;
+      const needHardExit = validFutureEr && ((setupMode === 'PRE-ER' || isPreErWindow) || ((setupMode === 'MIRROR-SHORT' || setupMode === 'SCORE70+') && expCrossesEr));
+      const hardExitDateObj = needHardExit ? subtractTradingDays(erData.er_date, 2) : null;
+      const hardExitDate = hardExitDateObj ? formatLocalDate(hardExitDateObj) : '-';
+
       const tickerFlags = [];
       if (noCallSell) tickerFlags.push('NO-CALL-SELL');
       if (highRvFlag) tickerFlags.push(`RV>90%`);
       if (unconfirmedNearEr) tickerFlags.push('Unconf ER');
+      if ((setupMode === 'MIRROR-SHORT' || setupMode === 'SCORE70+') && expCrossesEr) tickerFlags.push('Crosses ER');
       if (oneLotCapPct > 25 && structureMode === 'COLLAR_MP') tickerFlags.push('Use Call/CDS');
       const flagsText = tickerFlags.length ? tickerFlags.join(', ') : '-';
-
-      const hardExitDateObj = (erData.er_date !== 'N/A' && (setupMode === 'PRE-ER' || isPreErWindow))
-        ? subtractTradingDays(erData.er_date, 2)
-        : null;
-      const hardExitDate = hardExitDateObj ? formatLocalDate(hardExitDateObj) : '-';
 
       const mirrorShortOk = setupMode === 'MIRROR-SHORT';
       const isReadyExecutable = ['PRE-ER', 'CROSS-ER', 'PEER-REACT', 'PEAD', 'MIRROR-SHORT'].includes(setupMode);
@@ -2159,7 +2258,9 @@
         unconfirmedNearEr,
         noCallSell,
         score,
-        er_date: erData.er_date,
+        er_date: stalePastEr ? 'N/A' : erData.er_date,
+        er_date_raw: erData.er_date,
+        stalePastEr,
         dte,
         report_time: erData.report_time,
         confirmedEr: erData.confirmedEr,
@@ -2356,7 +2457,8 @@
         const setupLabel = (r.setupMode === 'NONE' && r.noneReason) ? `NONE · ${escapeHtml(r.noneReason)}` : r.setupMode;
         const setupTitle = (r.setupMode === 'NONE' && r.noneReasonDetail) ? ` title="${escapeHtml(r.noneReasonDetail)}"` : '';
 
-        const erDisplay = formatShortErDate(r.er_date, r.dte, r.report_time, r.confirmedEr);
+        const erDisplay = r.stalePastEr ? 'Stale / N/A' : formatShortErDate(r.er_date, r.dte, r.report_time, r.confirmedEr);
+        const erTitle = r.stalePastEr ? `Last reported ${r.er_date_raw} (${r.dte}d) — next ER not posted` : r.er_date;
         const avgVolDisplay = formatCompactNumber(r.avgVol);
         const supDisplay = r.distAtr !== null ? `${escapeHtml(r.supportLabel)} (${r.distAtr.toFixed(2)})` : '-';
         const riskCapDisplay = (structureMode === 'CALL_CDS' || r.isBearSympathy)
@@ -2377,7 +2479,7 @@
           <td><a href="https://unusualwhales.com/stock/${encodeURIComponent(r.ticker)}/options" target="_blank" onclick="event.stopPropagation()">${escapeHtml(r.ticker)}</a></td>
           <td class="col-left"${setupTitle}><span class="badge ${badgeClass}">${setupLabel}</span>${extraBadges.join('')}</td>
           <td>${scoreDisplay}</td>
-          <td class="col-left" title="${escapeHtml(r.er_date)}">${escapeHtml(erDisplay)}</td>
+          <td class="col-left" title="${escapeHtml(erTitle)}">${escapeHtml(erDisplay)}</td>
           <td>$${r.price ? r.price.toFixed(2) : '-'}</td>
           <td>${avgVolDisplay}</td>
           <td class="col-left" title="${escapeHtml(r.supportDetail)}">${supDisplay}</td>
@@ -2394,7 +2496,7 @@
           <td>${r.iv_rank !== null ? r.iv_rank.toFixed(0) : '-'}</td>
           <td>${r.max8QDropPct ? '-' + r.max8QDropPct.toFixed(1) + '%' : '-'}</td>
           <td>${r.stopPx !== null ? '$' + r.stopPx.toFixed(2) : '-'}</td>
-          <td class="col-group-divider col-event-only">${r.hardExitDate}</td>
+          <td class="col-group-divider">${r.hardExitDate}</td>
           <td class="col-left col-event-only">${escapeHtml(r.nextPeerText)}</td>
           <td class="col-left" title="${escapeHtml(r.industry)}">${escapeHtml(shortInd)}</td>
           <td class="col-left">${flagsHtml}</td>
@@ -2532,7 +2634,7 @@
 
     // Export Top-10 Signals (CSV / JSON)
     function exportTop10(format) {
-      const today = formatLocalDate(new Date());
+      const today = getEtTimeInfo(new Date()).dateStr;
       const top10 = appData.filter(r => r.isReadyExecutable && (showManualCheck || r.tier2Gaps.length === 0)).slice(0, 10).map(r => ({
         signalDate: today,
         ticker: r.ticker,
@@ -2573,13 +2675,24 @@
 
     function exportTableToCSV() {
       const rows = document.querySelectorAll('#earningsTable tr');
+      const hideEventCols = currentMode === 'SCORE70';
+      const hideSectorCap = activeTrades.length === 0;
+      const isHiddenCol = (col) => {
+        if (typeof window !== 'undefined' && window.getComputedStyle && window.getComputedStyle(col).display === 'none') return true;
+        if (col.classList) {
+          if (hideEventCols && col.classList.contains('col-event-only')) return true;
+          if (hideSectorCap && col.classList.contains('col-sector-cap')) return true;
+        }
+        return false;
+      };
       const csv = [];
       for (const rowEl of rows) {
         if (rowEl.classList.contains('empty-state-row') || rowEl.classList.contains('detail-row')) continue;
         const cols = rowEl.querySelectorAll('td, th');
         const row = [];
         for (const col of cols) {
-          let data = col.innerText.replace(/(\r\n|\n|\r)/gm, ' ').replace(/"/g, '""').trim();
+          if (isHiddenCol(col)) continue;
+          let data = (col.innerText !== undefined ? col.innerText : col.textContent || '').replace(/(\r\n|\n|\r)/gm, ' ').replace(/"/g, '""').trim();
           if (data.includes(',')) data = `"${data}"`;
           row.push(data);
         }
@@ -2588,7 +2701,7 @@
       const blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `Collar_Scanner_${formatLocalDate(new Date())}.csv`;
+      link.download = `Collar_Scanner_${getEtTimeInfo(new Date()).dateStr}.csv`;
       link.click();
     }
 
