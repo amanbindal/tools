@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-  <title>Collar &amp; Support Scanner</title>
+  <title>Collar &amp; Event Quant Scanner</title>
   <meta charset="UTF-8">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -16,7 +16,7 @@
       --muted-text: #5f6c7b;
       --table-bg: #ffffff;
       --table-border: #e0e0e0;
-      --header-bg: #2c3e50;
+      --header-bg: #1e293b;
       --header-text: #ffffff;
       --row-hover: #f1f5f9;
       --panel-bg: #ffffff;
@@ -47,34 +47,50 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding: 10px 18px;
+      gap: 10px;
+      padding: 10px 16px;
       background: var(--panel-bg);
       border-bottom: 1px solid var(--table-border);
     }
 
     .topbar h2 {
       margin: 0;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
+
+    .regime-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .regime-GREEN { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .regime-YELLOW { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+    .regime-RED { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
 
     .controls-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      padding: 8px 18px;
+      padding: 8px 16px;
       background: var(--panel-bg);
       border-bottom: 1px solid var(--table-border);
-      font-size: 13px;
+      font-size: 12.5px;
     }
 
     .tab-btn {
-      padding: 6px 12px;
+      padding: 5px 10px;
       border-radius: 6px;
       border: 1px solid var(--table-border);
       background: var(--table-bg);
@@ -90,66 +106,124 @@
       border-color: #2563eb;
     }
 
-    .risk-group {
+    .ctrl-box {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
+      padding: 4px 8px;
       border-radius: 6px;
       border: 1px solid var(--table-border);
       background: var(--background-color);
-      font-size: 12px;
+      font-size: 11.5px;
     }
 
-    .risk-group input[type="number"] {
-      width: 78px;
-      padding: 4px 6px;
+    .ctrl-box input[type="number"],
+    .ctrl-box select {
+      padding: 3px 6px;
       border-radius: 4px;
       border: 1px solid var(--table-border);
       background: var(--table-bg);
       color: var(--text-color);
-      font-size: 12px;
+      font-size: 11.5px;
     }
 
-    .risk-group input.pct-input {
-      width: 48px;
-    }
+    .ctrl-box input[type="number"] { width: 72px; }
+    .ctrl-box input.pct-input { width: 46px; }
 
     .nav-links {
       display: flex;
-      gap: 16px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
     }
 
     .nav-links input[type="text"] {
-      padding: 7px 11px;
+      padding: 6px 10px;
       border-radius: 6px;
       border: 1px solid var(--table-border);
       background: var(--table-bg);
       color: var(--text-color);
       outline: none;
-      font-size: 13px;
+      font-size: 12.5px;
+      width: 195px;
     }
 
-    .export-buttons {
-      padding: 6px 12px;
+    .btn-sm {
+      padding: 5px 10px;
       border-radius: 6px;
       border: 1px solid var(--table-border);
       background: var(--table-bg);
       color: var(--text-color);
       cursor: pointer;
       font-weight: 600;
+      font-size: 11.5px;
+    }
+
+    .btn-sm:hover { background: var(--row-hover); }
+    .btn-accent { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .btn-accent:hover { background: #115e59; }
+
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+      background: var(--background-color);
+      border-bottom: 1px solid var(--table-border);
+      font-size: 12px;
+      color: var(--muted-text);
+    }
+
+    .heat-drawer {
+      display: none;
+      padding: 12px 16px;
+      background: var(--panel-bg);
+      border-bottom: 2px solid #2563eb;
       font-size: 12px;
     }
 
-    .export-buttons:hover {
-      background: var(--row-hover);
+    .heat-drawer.open { display: block; }
+
+    .heat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .heat-stat {
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--background-color);
+      border: 1px solid var(--table-border);
+      font-weight: 600;
+    }
+
+    .heat-warn { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+    .heat-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .heat-form input, .heat-form select {
+      padding: 4px 7px;
+      border: 1px solid var(--table-border);
+      border-radius: 4px;
+      background: var(--table-bg);
+      color: var(--text-color);
+      font-size: 12px;
     }
 
     #table-wrapper {
       contain: content;
-      height: calc(100vh - 102px);
+      height: calc(100vh - 148px);
       overflow: auto;
     }
 
@@ -161,8 +235,8 @@
     }
 
     th, td {
-      padding: 7px 9px;
-      font-size: 12.5px;
+      padding: 6px 8px;
+      font-size: 12px;
       text-align: right;
       border-bottom: 1px solid var(--table-border);
       font-variant-numeric: tabular-nums;
@@ -170,7 +244,7 @@
     }
 
     th {
-      background-color: rgba(44, 62, 80, 0.92);
+      background-color: rgba(30, 41, 59, 0.94);
       backdrop-filter: blur(8px);
       color: var(--header-text);
       font-weight: 600;
@@ -181,9 +255,7 @@
       z-index: 2;
     }
 
-    th:hover {
-      background-color: #3b4d61;
-    }
+    th:hover { background-color: #334155; }
 
     th:nth-child(1), td:nth-child(1) {
       text-align: left;
@@ -193,90 +265,67 @@
       z-index: 1;
       border-right: 1px solid var(--table-border);
       box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
-      font-weight: 600;
+      font-weight: 700;
     }
 
-    thead th:nth-child(1) {
-      z-index: 3;
-      background-color: var(--header-bg);
-    }
+    thead th:nth-child(1) { z-index: 3; background-color: var(--header-bg); }
+    th.col-left, td.col-left { text-align: left; }
+    .col-group-divider { border-right: 2px solid var(--table-border) !important; }
+    tbody tr:hover { background-color: var(--row-hover); }
 
-    th.col-left, td.col-left {
-      text-align: left;
-    }
+    .highlight-ready-high { background-color: #bbf7d0 !important; color: #000 !important; }
+    .highlight-ready { background-color: #dcfce7 !important; color: #000 !important; }
+    .highlight-peer { background-color: #bae6fd !important; color: #000 !important; }
+    .highlight-pead { background-color: #ede9fe !important; color: #000 !important; }
+    .highlight-short { background-color: #fecaca !important; color: #000 !important; }
+    .highlight-watch { background-color: #fef9c3 !important; color: #000 !important; }
+    .highlight-quarantine { background-color: #f1f5f9 !important; color: #64748b !important; }
 
-    td.col-industry {
-      text-align: left;
-      max-width: 140px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .col-group-divider {
-      border-right: 2px solid var(--table-border) !important;
-    }
-
-    tbody tr:hover {
-      background-color: var(--row-hover);
-    }
-
-    .highlight-ready-high {
-      background-color: #bbf7d0 !important;
-      color: #000 !important;
-    }
-
-    .highlight-ready {
-      background-color: #dcfce7 !important;
-      color: #000 !important;
-    }
-
-    .highlight-peer {
-      background-color: #bae6fd !important;
-      color: #000 !important;
-    }
-
-    .highlight-watch {
-      background-color: #fef9c3 !important;
-      color: #000 !important;
-    }
-
-    .row-selected {
-      outline: 2px solid #1976d2 !important;
-      background-color: #e3f2fd !important;
-      color: #000 !important;
-    }
-
-    .row-selected td, .row-selected a,
+    .row-selected,
+    .row-selected td,
     tr.row-selected td:nth-child(1) {
+      outline: 2px solid #1976d2 !important;
       background-color: #e3f2fd !important;
       color: #000 !important;
     }
 
     .badge {
       display: inline-block;
-      padding: 2px 6px;
+      padding: 2px 5px;
       border-radius: 4px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
+      margin-right: 3px;
     }
 
     .badge-pre { background: #16a34a; color: #fff; }
     .badge-cross { background: #7c3aed; color: #fff; }
     .badge-peer { background: #0284c7; color: #fff; }
-    .badge-high { background: #0d9488; color: #fff; }
+    .badge-pead { background: #6d28d9; color: #fff; }
+    .badge-short { background: #b91c1c; color: #fff; }
     .badge-watch { background: #d97706; color: #fff; }
+    .badge-high { background: #0d9488; color: #fff; }
+    .badge-quar { background: #dc2626; color: #fff; }
+    .badge-warn { background: #ea580c; color: #fff; }
+    .badge-na { background: #e2e8f0; color: #475569; font-weight: 600; }
     .badge-none { background: #e2e8f0; color: #475569; }
-    .badge-warn { background: #dc2626; color: #fff; margin-left: 4px; }
+
+    .detail-row td {
+      text-align: left !important;
+      background: #f8fafc !important;
+      color: #1e293b !important;
+      font-size: 11.5px;
+      padding: 8px 14px;
+      white-space: normal;
+      border-bottom: 2px solid #cbd5e1;
+    }
 
     a, a:link, a:visited, a:hover, a:active {
       cursor: pointer !important;
       text-decoration: none;
       color: inherit;
     }
-
-    a:hover {
-      text-decoration: underline !important;
-    }
+    a:hover { text-decoration: underline !important; }
 
     .progress-wrapper {
       position: fixed;
@@ -299,7 +348,7 @@
       background: #e2e8f0;
       border-radius: 5px;
       overflow: hidden;
-      margin-top: 10px;
+      margin-top: 8px;
     }
 
     .progress-bar-fill {
@@ -309,29 +358,23 @@
       transition: width 0.25s ease;
     }
 
-    .progress-text {
-      font-size: 13px;
-      font-weight: 600;
-      margin-top: 8px;
-    }
-
-    .stats-pill {
-      font-size: 12px;
-      color: var(--muted-text);
-      margin-left: auto;
-    }
+    .progress-text { font-size: 12.5px; font-weight: 600; margin-top: 6px; }
   </style>
 </head>
 
 <body>
   <div class="topbar">
     <h2>
-      Collar &amp; Support Scanner
-      <span style="font-size: 12px; font-weight: 500; color: var(--muted-text);">Long Stock + ATM Put (&plusmn; OTM Call) &bull; 1 ATR Support &bull; Risk-Sized</span>
+      Collar &amp; Event Quant Scanner
+      <span id="regimePill" class="regime-pill regime-GREEN">Regime: LOADING...</span>
+      <span style="font-size: 11.5px; font-weight: 500; color: var(--muted-text);" id="regimeDetail">SPY / VIX checking...</span>
     </h2>
     <div class="nav-links">
-      <input type="text" id="searchInput" placeholder="Search Ticker / Support / Peer...">
-      <button class="export-buttons" onclick="exportTableToCSV()">CSV</button>
+      <input type="text" id="searchInput" placeholder="Search Ticker / Setup / Support / Peer...">
+      <button class="btn-sm" onclick="toggleHeatDrawer()">Active Trades / Heat (<span id="heatCount">0</span>)</button>
+      <button class="btn-sm btn-accent" onclick="exportTop10('csv')">Export Top-10 CSV</button>
+      <button class="btn-sm btn-accent" onclick="exportTop10('json')">Top-10 JSON</button>
+      <button class="btn-sm" onclick="exportTableToCSV()">Table CSV</button>
       <a href="ErMove.htm" target="_blank" style="color: #FFAC1C; font-weight: 600;">ErMove</a>
       <a href="../CorsGt100.htm" target="_blank" style="color: #2AAA8A; font-weight: 600;">Cors</a>
       <a href="Pead.htm" target="_blank" style="color: #3498DB; font-weight: 600;">Pead</a>
@@ -340,30 +383,79 @@
   </div>
 
   <div class="controls-row">
-    <button class="tab-btn active" data-mode="READY" onclick="setMode('READY', this)">Ready / Watch / &gt;70</button>
-    <button class="tab-btn" data-mode="SCORE70" onclick="setMode('SCORE70', this)">Score &gt; 70</button>
-    <button class="tab-btn" data-mode="PRE_ER" onclick="setMode('PRE_ER', this)">Pre-ER (5-30d)</button>
-    <button class="tab-btn" data-mode="CROSS_ER" onclick="setMode('CROSS_ER', this)">Cross-ER (Next-Q Put)</button>
-    <button class="tab-btn" data-mode="PEER" onclick="setMode('PEER', this)">Peer Sympathy</button>
+    <button class="tab-btn active" data-mode="READY" onclick="setMode('READY', this)">Ready</button>
+    <button class="tab-btn" data-mode="PRE_ER" onclick="setMode('PRE_ER', this)">Pre-ER</button>
+    <button class="tab-btn" data-mode="CROSS_ER" onclick="setMode('CROSS_ER', this)">Cross-ER</button>
+    <button class="tab-btn" data-mode="PEER_REACT" onclick="setMode('PEER_REACT', this)">Peer React</button>
+    <button class="tab-btn" data-mode="PEAD" onclick="setMode('PEAD', this)">PEAD</button>
+    <button class="tab-btn" data-mode="PEER_WATCH" onclick="setMode('PEER_WATCH', this)">Peer Watch</button>
     <button class="tab-btn" data-mode="WATCH" onclick="setMode('WATCH', this)">Watch</button>
-    <button class="tab-btn" data-mode="ALL" onclick="setMode('ALL', this)">All Tickers</button>
+    <button class="tab-btn" data-mode="SCORE70" onclick="setMode('SCORE70', this)">Score&gt;70</button>
+    <button class="tab-btn" data-mode="QUARANTINE" onclick="setMode('QUARANTINE', this)">Quarantine</button>
+    <button class="tab-btn" data-mode="ALL" onclick="setMode('ALL', this)">All</button>
 
-    <div class="risk-group">
-      <label for="accountSizeInput">Account $</label>
-      <input type="number" id="accountSizeInput" min="1000" step="5000" value="100000">
-      <label for="maxRiskPctInput">Max Risk %</label>
-      <input type="number" id="maxRiskPctInput" class="pct-input" min="0.5" max="20" step="0.5" value="3">
-      <span id="maxRiskDollarsLabel" style="font-weight: 700; color: #2563eb;">($3,000)</span>
-      <label style="margin-left: 6px; cursor: pointer;">
-        <input type="checkbox" id="marginToggle"> 2x Margin
-      </label>
+    <div class="ctrl-box">
+      <label for="structureModeSelect"><b>Structure</b></label>
+      <select id="structureModeSelect">
+        <option value="CALL_CDS" selected>Call / CDS (Capital-Light)</option>
+        <option value="COLLAR_MP">Married Put / Collar</option>
+      </select>
+      <label for="putStrikePref" id="putStrikeWrap" style="display:none;">Put Strike</label>
+      <select id="putStrikePref" style="display:none;">
+        <option value="ITM" selected>Slightly ITM (&ge;Px)</option>
+        <option value="OTM">OTM (&le;Px)</option>
+      </select>
+      <label title="Pre-ER put residual salvage factor (0 = worst-case full debit, 0.35 = ~35% pre-ER residual)"><input type="checkbox" id="alphaToggle"> &alpha;=0.35</label>
     </div>
 
-    <div class="stats-pill" id="summaryStats">Loading...</div>
+    <div class="ctrl-box">
+      <label for="accountSizeInput">Acct $</label>
+      <input type="number" id="accountSizeInput" min="1000" step="5000" value="100000">
+      <label for="maxRiskPctInput">Risk%</label>
+      <input type="number" id="maxRiskPctInput" class="pct-input" min="0.25" max="10" step="0.25" value="1.5">
+      <span id="maxRiskDollarsLabel" style="font-weight:700; color:#2563eb;">($1,500)</span>
+      <label style="cursor:pointer;" title="Warning: Margin carries ~5.3%-5.5% APR interest drag on stock-collar notionals"><input type="checkbox" id="marginToggle"> 2x Margin <span style="color:#dc2626;font-size:10px;">(~5.4% APR)</span></label>
+    </div>
+
+    <div class="ctrl-box">
+      <label for="regimeOverride">Regime</label>
+      <select id="regimeOverride">
+        <option value="AUTO" selected>Auto (SPY/VIX)</option>
+        <option value="GREEN">GREEN (1.0x)</option>
+        <option value="YELLOW">YELLOW (0.5x)</option>
+        <option value="RED">RED (Mirror Short)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div id="summaryCounts">Ready (Executable): 0 | Watch: 0 | Peer Watch: 0 | Score70+: 0 | Quarantined: 0</div>
+    <div id="unavailableNotice">
+      <span class="badge badge-na">Feed Limits</span>
+      <code>IV30/IV90 TermSlope</code>, <code>OptOI</code>, <code>BidAsk%</code>, <code>VIX3M</code> unavailable on public UW feed (surfaced as <b>N/A — Check Broker</b>; never defaulted to 0).
+    </div>
+  </div>
+
+  <div id="heatDrawer" class="heat-drawer">
+    <div class="heat-grid" id="heatStatsGrid"></div>
+    <div class="heat-form">
+      <input type="text" id="htTicker" placeholder="Ticker (e.g. AAPL)" style="width:90px;text-transform:uppercase;">
+      <select id="htSetup">
+        <option value="PRE-ER">PRE-ER</option>
+        <option value="CROSS-ER">CROSS-ER</option>
+        <option value="PEER-REACT">PEER-REACT</option>
+        <option value="PEAD">PEAD</option>
+      </select>
+      <input type="number" id="htRisk" placeholder="MaxRisk $" style="width:95px;">
+      <input type="number" id="htNotional" placeholder="Notional/Delta $" style="width:115px;">
+      <button class="btn-sm btn-accent" onclick="addActiveTrade()">+ Add Trade</button>
+      <button class="btn-sm" onclick="clearActiveTrades()">Clear All</button>
+    </div>
+    <div id="heatPositionsList"></div>
   </div>
 
   <div class="progress-wrapper" id="progressWrapper" style="display: none;">
-    <div style="font-size: 15px; font-weight: 600;" id="progressTitle">Loading Collar Data</div>
+    <div style="font-size: 14.5px; font-weight: 600;">Loading Quant Universe</div>
     <div class="progress-bar-container">
       <div class="progress-bar-fill" id="progressBarFill"></div>
     </div>
@@ -375,36 +467,29 @@
       <thead>
         <tr>
           <th data-sort="ticker" onclick="sortTable('ticker')">Ticker</th>
-          <th class="col-left" data-sort="setupMode" onclick="sortTable('setupMode')" title="Qualifying Strategy: PRE-ER / CROSS-ER / PEER / WATCH">Setup</th>
-          <th data-sort="score" onclick="sortTable('score')" title="Conviction Score (0-100)">Score</th>
-          <th data-sort="er_date" onclick="sortTable('er_date')" title="Next Earnings Date">ErDate</th>
-          <th data-sort="dte" onclick="sortTable('dte')" title="Calendar Days to Next Earnings">DTE</th>
-          <th class="col-group-divider" data-sort="report_time" onclick="sortTable('report_time')" title="Premarket or After Hours">PM/AH</th>
-          <th data-sort="price" onclick="sortTable('price')" title="Latest Price">Price</th>
-          <th class="col-left" data-sort="supportLabel" onclick="sortTable('supportLabel')" title="Active Support within [-0.25, +1.0] ATR (Weekly DZ / Daily DZ / Trend / MA50 / MA200)">Support</th>
-          <th data-sort="supportDistAtr" onclick="sortTable('supportDistAtr')" title="Distance from Nearest Support in 14-day ATRs">Dist(ATR)</th>
-          <th class="col-group-divider col-left" data-sort="wkTrend" onclick="sortTable('wkTrend')" title="Weekly Trend (Price vs 20W SMA & Slope)">WkTrend</th>
-          <th data-sort="activePutPct" onclick="sortTable('activePutPct')" title="Estimated ATM Put % (Black-Scholes using UW IV; Post-ER1 for Pre-ER/Peer, Post-ER2 ~105d+ for Cross-ER)">EstPut%</th>
-          <th data-sort="lots" onclick="sortTable('lots')" title="Recommended 100-Share Lots (capped by Max Risk $ AND Account Cash/Margin)">Lots</th>
-          <th data-sort="capitalReq" onclick="sortTable('capitalReq')" title="Estimated Capital Required (Stock + ATM Put)">Capital$</th>
-          <th class="col-group-divider" data-sort="maxRiskDollars" onclick="sortTable('maxRiskDollars')" title="Worst-case Max Loss $ for Recommended Lots">MaxRisk$</th>
-          <th class="col-left" data-sort="supplyLabel" onclick="sortTable('supplyLabel')" title="Nearest Unmitigated Overhead Daily/Weekly Supply Zone (Exit / Short Call Target)">Supply</th>
-          <th data-sort="supplyPct" onclick="sortTable('supplyPct')" title="% Room to Nearest Overhead Daily/Weekly Supply Zone">Supply%</th>
-          <th class="col-group-divider" data-sort="rrRatio" onclick="sortTable('rrRatio')" title="Reward-to-Risk Ratio (Supply% / EstPut%)">R:R</th>
-          <th data-sort="ivPct" onclick="sortTable('ivPct')" title="Unusual Whales Current Implied Volatility %">IV%</th>
-          <th data-sort="ivMinusRv" onclick="sortTable('ivMinusRv')" title="IV% minus Realized Vol% (Negative = Options Cheap vs Realized)">IV-RV</th>
-          <th data-sort="iv_rank" onclick="sortTable('iv_rank')" title="IV Rank">IvRank</th>
-          <th data-sort="straddle" onclick="sortTable('straddle')" title="Expected Move % (+15% Straddle)">Straddle%</th>
-          <th data-sort="p_ratio" onclick="sortTable('p_ratio')" title="Current Straddle vs Last Implied/Avg Hist Move %">P</th>
-          <th class="col-group-divider" data-sort="avgHistoricMove" onclick="sortTable('avgHistoricMove')" title="4-Quarter Avg Absolute Realized ER Move %">Avg4Q%</th>
-          <th data-sort="preEr2wWin" onclick="sortTable('preEr2wWin')" title="Historical 2-Week Pre-ER Run-Up Win Rate % (Last 8Q)">Pre2W%</th>
-          <th data-sort="rsi14" onclick="sortTable('rsi14')" title="14-Day Daily RSI">RSI14</th>
-          <th data-sort="atrPct" onclick="sortTable('atrPct')" title="14-Day ATR as % of Price">ATR%</th>
-          <th data-sort="ma50Ratio" onclick="sortTable('ma50Ratio')" title="Distance from 50-Day MA %">MA50%</th>
-          <th data-sort="ma200Ratio" onclick="sortTable('ma200Ratio')" title="Distance from 200-Day MA %">MA200%</th>
-          <th class="col-group-divider" data-sort="t1Upside" onclick="sortTable('t1Upside')" title="Latest Analyst Target Upside %">T1%</th>
-          <th class="col-left" data-sort="nextPeerDte" onclick="sortTable('nextPeerDte')" title="Top Correlated Peer Reporting Within 5 Days (While Own DTE >= 21)">NextPeer</th>
-          <th class="col-left" data-sort="industry" onclick="sortTable('industry')" title="Industry">Industry</th>
+          <th class="col-left" data-sort="setupMode" onclick="sortTable('setupMode')">Setup</th>
+          <th data-sort="score" onclick="sortTable('score')">Score</th>
+          <th class="col-left" data-sort="er_date" onclick="sortTable('er_date')" title="Next ER Date (DTE | PM/AH | Confirmed?)">ErDate (DTE / Conf)</th>
+          <th data-sort="price" onclick="sortTable('price')">Price</th>
+          <th class="col-left" data-sort="supportLabel" onclick="sortTable('supportLabel')" title="Active Support & Dist(ATR14)">Support (Dist ATR)</th>
+          <th class="col-left" data-sort="wkTrend" onclick="sortTable('wkTrend')">WkTrend</th>
+          <th data-sort="exactExp" onclick="sortTable('exactExp')" title="Deterministic Monthly 3rd-Friday Expiry">ExactExp</th>
+          <th class="col-left" data-sort="strikePair" onclick="sortTable('strikePair')" title="Discrete OCC Strikes">StrikePair</th>
+          <th data-sort="optCostPct" onclick="sortTable('optCostPct')" title="Dubinsky-Johannes BS Estimate (r=0.0445): Put% / SynCall% / CDS NetDebit%">StructureCost%</th>
+          <th data-sort="lots" onclick="sortTable('lots')" title="Risk-Sized Lots (max 20 in Call/CDS)">Lots</th>
+          <th data-sort="capitalReq" onclick="sortTable('capitalReq')" title="Capital Required & % of Account">Capital$ (%Acct)</th>
+          <th class="col-group-divider" data-sort="maxRiskDollars" onclick="sortTable('maxRiskDollars')">MaxRisk$</th>
+          <th class="col-left" data-sort="supplyPct" onclick="sortTable('supplyPct')" title="Reachable Overhead Daily/Weekly Supply Zone">Supply (Supply%)</th>
+          <th class="col-group-divider" data-sort="netRR" onclick="sortTable('netRR')" title="Net Reward-to-Risk after deducting option cost">Net R:R</th>
+          <th data-sort="impOverAvg4Q" onclick="sortTable('impOverAvg4Q')" title="Straddle% / Avg4Q Realized Move Ratio">Imp/Avg4Q</th>
+          <th data-sort="ivMinusRvExEr" onclick="sortTable('ivMinusRvExEr')" title="Current IV% / (IV - RV_exER)">IV% / IV-RV_exER</th>
+          <th data-sort="iv_rank" onclick="sortTable('iv_rank')">IVRank</th>
+          <th data-sort="max8QDropPct" onclick="sortTable('max8QDropPct')" title="Worst 1-Day Post-ER Drop over Last 8 Quarters">Max8QDrop%</th>
+          <th data-sort="stopPx" onclick="sortTable('stopPx')" title="SupportLow - 0.5*ATR14">StopPx</th>
+          <th class="col-group-divider" data-sort="hardExitDate" onclick="sortTable('hardExitDate')" title="Hard Exit Date (ER1 - 2 trading days for PRE-ER)">HardExitDate</th>
+          <th class="col-left" data-sort="nextPeerDte" onclick="sortTable('nextPeerDte')" title="Same-industry_type Peer (SPY+Sector OLS r_resid >= 0.45, >=3/4Q sympathy)">NextPeer (r_resid)</th>
+          <th class="col-left" data-sort="brokerCheck" onclick="sortTable('brokerCheck')" title="Fields unavailable on public UW feed — verify on broker before order entry">Broker / Chain</th>
+          <th class="col-left" data-sort="sectorCapFlag" onclick="sortTable('sectorCapFlag')" title="Active Portfolio Sector Heat & Cap Status">SectorCap</th>
         </tr>
       </thead>
       <tbody></tbody>
@@ -414,30 +499,61 @@
   <script>
     const tickers = [ 'MAR', 'PCTY', 'HAS', 'HLT', 'EXLS', 'TW', 'GIB', 'NSRGY', 'DXC', 'PAYC', 'WIT', 'RHHBY', 'CTSH', 'EPAM', 'ACN', 'DASTY', 'INFY', 'ASO', 'MA', 'GLOB', 'KTB', 'CHH', 'LAMR', 'ABM', 'IHG', 'V', 'CTAS', 'ADP', 'CME', 'MAS', 'WEX', 'RANJY', 'ELV', 'H', 'ALL', 'WH', 'HEINY', 'KD', 'ACI', 'GIII', 'AXP', 'IT', 'EXEL', 'SDZNY', 'TJX', 'PTC', 'VMC', 'TD', 'SMG', 'NVS', 'UPS', 'COST', 'TTC', 'TRV', 'FMX', 'DOCS', 'HQY', 'ANF', 'COKE', 'CAH', 'PAYX', 'AIG', 'CNA', 'PCOR', 'MEDP', 'BSY', 'VEEV', 'MCY', 'PEP', 'VIK', 'MSBC', 'URBN', 'MSCI', 'EIX', 'BPOP', 'GO', 'MFC', 'SXYAY', 'FITB', 'HD', 'SONY', 'WBD', 'VFC', 'FBIN', 'EBAY', 'AXTA', 'ARHS', 'NUE', 'APPN', 'CSGP', 'ZION', 'FAF', 'NOC', 'SOLS', 'MANH', 'BNS', 'DOCU', 'BUD', 'RYAN', 'KVYO', 'CVX', 'PPG', 'INTU', 'WM', 'TNL', 'COP', 'CVS', 'NCNO', 'MNDY', 'GWRE', 'STZ', 'LMT', 'ASND', 'LOGI', 'ULS', 'KDP', 'APPF', 'LEVI', 'SITE', 'UNP', 'MLM', 'ITW', 'SLF', 'LRLCY', 'MCD', 'CASY', 'ORI', 'MNST', 'HUBS', 'PAG', 'MORN', 'TEAM', 'ASAN', 'FDX', 'GWW', 'CART', 'ETSY', 'HALO', 'BLK', 'CM', 'UNH', 'PINS', 'RY', 'KMB', 'CDW', 'WMT', 'TSN', 'ODFL', 'CHD', 'NOW', 'AZO', 'ADSK', 'HXL', 'PR', 'NIQ', 'FICO', 'QSR', 'SLB', 'GD', 'CHKP', 'NDAQ', 'PVH', 'SN', 'RDY', 'MSI', 'WSM', 'EQH', 'CSL', 'BJ', 'WSO', 'TPB', 'RH', 'XEL', 'NXPI', 'RBLX', 'RF', 'MET', 'SAM', 'MMM', 'BMO', 'TOST', 'BP', 'ULTA', 'TM', 'ROST', 'FAST', 'NSC', 'ED', 'FOXA', 'WDAY', 'CHDN', 'NKE', 'CAI', 'CBOE', 'TMO', 'ROKU', 'ILMN', 'MSGS', 'RCL', 'CCL', 'TREE', 'NTRA', 'AZN', 'HBAN', 'AAP', 'ALLY', 'TSLA', 'EADSY', 'RXO', 'ADBE', 'BLMN', 'DHR', 'CHYM', 'DDS', 'STLD', 'SBUX', 'CMI', 'EA', 'ABNB', 'LYV', 'ALV', 'MCK', 'AER', 'SGRY', 'ZTS', 'KR', 'CLF', 'COTY', 'SPCX', 'CB', 'SHW', 'SJM', 'HON', 'GGB', 'BBY', 'ELF', 'A', 'HMC', 'CPRT', 'DKNG', 'SO', 'PNC', 'LYFT', 'USB', 'USFD', 'YUM', 'BNY', 'BDRFY', 'AWI', 'VTRS', 'RNG', 'KRMN', 'TFC', 'DT', 'XOM', 'PAGS', 'XPO', 'IOT', 'CFG', 'ZG', 'CL', 'AEP', 'AOS', 'GDDY', 'SHEL', 'DLO', 'W', 'PCG', 'CVLT', 'NTSK', 'PGR', 'CARR', 'TXN', 'TRP', 'DUK', 'LII', 'CPAY', 'TDG', 'BAH', 'KMI', 'COMP', 'AS', 'ESTC', 'SPHR', 'ZS', 'TRIP', 'DGX', 'BBIO', 'KO', 'MTDR', 'IDXX', 'CHWY', 'LLY', 'DIS', 'MOH', 'ECHO', 'MCO', 'ROL', 'KFY', 'UPWK', 'SWKS', 'JHX', 'EMR', 'DRI', 'RBGLY', 'RPM', 'TRGP', 'Z', 'MDB', 'PLNT', 'LIN', 'PEN', 'LAZ', 'EXP', 'BC', 'FIG', 'MCHP', 'COR', 'PNFP', 'HRB', 'GTLB', 'FOUR', 'NSIT', 'URI', 'NCLH', 'HAL', 'DEO', 'FIVE', 'PG', 'CNC', 'AAPL', 'BAM', 'FHN', 'EXC', 'MPLX', 'GOOS', 'SIG', 'ARES', 'GH', 'CRM', 'ENB', 'AMGN', 'PSA', 'CAKE', 'BTI', 'COLM', 'LH', 'LOW', 'WGO', 'HRL', 'AMZN', 'ECL', 'MRK', 'ZBH', 'TAP', 'PATH', 'CLH', 'SEDG', 'MTB', 'MNRO', 'CLOV', 'ORLY', 'KHC', 'SNAP', 'SYY', 'GS', 'CBRL', 'OKE', 'RHI', 'STC', 'IPAR', 'SG', 'NU', 'RDDT', 'CBRE', 'GMED', 'GSAT', 'PODD', 'HUM', 'EL', 'BA', 'RVMD', 'HSY', 'HTZ', 'MO', 'SPG', 'ERIC', 'WMB', 'GEN', 'OSCR', 'HPQ', 'ICE', 'TOL', 'RBRK', 'NBIX', 'PSX', 'ADI', 'FIVN', 'DHI', 'CSX', 'FERG', 'RKT', 'LSTR', 'IBN', 'PHM', 'BROS', 'RL', 'ALGM', 'FLUT', 'DDOG', 'SPOT', 'QCOM', 'NICE', 'MELI', 'PATK', 'ROK', 'HCA', 'WRB', 'SYK', 'FROG', 'ISRG', 'RTX', 'NSP', 'TLN', 'IONS', 'PEG', 'LEN', 'DPZ', 'AAL', 'LCII', 'ON', 'SAIL', 'IVZ', 'THC', 'EPD', 'DIN', 'KKR', 'AIT', 'ENPH', 'KFRC', 'SAIA', 'EXPE', 'LECO', 'MDGL', 'UWMC', 'VST', 'EMB', 'ITUB', 'UL', 'FWRD', 'STNE', 'LMND', 'INGM', 'IBP', 'PLTR', 'JLL', 'CORT', 'BMY', 'WAL', 'ARCB', 'TKO', 'VVV', 'DVN', 'BF.B', 'UAL', 'TTD', 'FTI', 'INTR', 'TT', 'SGI', 'DKS', 'XRX', 'VSXY', 'TROW', 'GME', 'CELH', 'CHRW', 'OKTA', 'COIN', 'DECK', 'ABBV', 'RBC', 'FND', 'WYNN', 'B', 'MDT', 'NVR', 'FFIV', 'LNG', 'SFM', 'CRSR', 'KMX', 'CAG', 'MOV', 'HAPN', 'UPST', 'CGNX', 'CRUS', 'ARWR', 'KGC', 'CPB', 'CROX', 'THO', 'COUR', 'WDC', 'LPLA', 'WFC', 'TWLO', 'SMMT', 'LUV', 'CAVA', 'HEI', 'LULU', 'MPC', 'APTV', 'HOG', 'KBH', 'DAL', 'BBD', 'UHS', 'IBKR', 'AFRM', 'NTNX', 'TXRH', 'BSX', 'MDLZ', 'DRVN', 'TPR', 'CVNA', 'MPWR', 'WULF', 'TGT', 'PLD', 'MPNGY', 'AUGO', 'GIS', 'AEM', 'FTAI', 'ET', 'BLDR', 'MS', 'SOFI', 'BX', 'PRU', 'CDNS', 'APLD', 'JCI', 'D', 'CRDO', 'MSFT', 'ASML', 'SMCI', 'TEVA', 'NTRS', 'CACC', 'NTAP', 'MUSA', 'TEM', 'GAP', 'ENTG', 'AMT', 'HOOD', 'NEM', 'S', 'LVS', 'NEE', 'BIO', 'NVDA', 'LAD', 'TTWO', 'LNC', 'FSUGY', 'BBAR', 'CLX', 'FMS', 'EMN', 'GROV', 'LOVE', 'SIEGY', 'MT', 'VKTX', 'JPM', 'PEGA', 'JBHT', 'STT', 'ONON', 'BE', 'SNOW', 'PSKY', 'ARRY', 'DLR', 'PUBM', 'AMP', 'GPI', 'QRVO', 'UI', 'SAH', 'UNFI', 'AU', 'NET', 'STX', 'AEO', 'APP', 'GEV', 'CIEN', 'CCJ', 'TPL', 'MRVL', 'AXON', 'WOOF', 'TSM', 'META', 'LCID', 'GCO', 'NXT', 'PH', 'CC', 'FRHC', 'SFD', 'CYH', 'HDB', 'FIGR', 'VLO', 'BLSH', 'BAND', 'FSLY', 'MTN', 'BWXT', 'KUBTY', 'TER', 'RMBS', 'P', 'PENN', 'CORZ', 'SHAK', 'OC', 'BULL', 'LOPE', 'EXTR', 'MGA', 'CEG', 'MGNI', 'C', 'AN', 'ARW', 'CRWD', 'SAFRY', 'KNX', 'CWH', 'DELL', 'UAA', 'ALSN', 'MAN', 'WPM', 'NRG', 'FSLR', 'AGCO', 'MTSI', 'AMD', 'CNH', 'KEYS', 'PM', 'TMDX', 'DASH', 'ORCL', 'MLKN', 'JBS', 'MU', 'PAAS', 'SNPS', 'ELAN', 'AG', 'AVGO', 'WING', 'RLX', 'GLXY', 'POWL', 'WWD', 'TTMI', 'MGM', 'U', 'SCHW', 'BIRK', 'ALNY', 'VRT', 'FTNT', 'FORM', 'LEA', 'SNX', 'JBL', 'IONQ', 'PANW', 'VICR', 'CPNG', 'DUOL', 'BKNG', 'AA', 'SITM', 'SNDK', 'OPEN', 'MRAM', 'NOK', 'LSCC', 'DVA', 'HUT', 'GRAB', 'FRPT', 'HPE', 'ETD', 'LITE', 'RGTI', 'HOV', 'STLA', 'WEN', 'LKQ', 'ALK', 'VIAV', 'DE', 'FVRR', 'CF', 'AXSM', 'ETN', 'GE', 'NVT', 'AKAM', 'GLW', 'PDD', 'MWH', 'CZR', 'DOCN', 'CSIQ', 'ATI', 'UHAL', 'AEIS', 'F', 'SCCO', 'BJRI', 'APH', 'BAC', 'UBER', 'NTR', 'CAT', 'MOD', 'FUTU', 'FPS', 'ANET', 'HL', 'PPC', 'SMTC', 'MLCO', 'RIVN', 'QBTS', 'BW', 'RKLB', 'PL', 'CHGG', 'CSCO', 'SOUN', 'BWA', 'INTC', 'ALM', 'IRDM', 'OKLO', 'PRIM', 'LZB', 'FCEL', 'AEHR', 'FCX', 'LRCX', 'AAOI', 'AAON', 'MKSI', 'ARM', 'ASTS', 'NBIS', 'ALAB', 'KTOS', 'CAR', 'IREN', 'CLS', 'ABT', 'CDE', 'INSM', 'COHR', 'ONTO', 'PWR', 'PLUG', 'EAT', 'DXCM', 'GOOGL', 'JD', 'AMAT', 'KLAC', 'ABBNY', 'CRWV', 'BURL', 'GOOG', 'JBLU', 'CW', 'BHE', 'LEU', 'VALE', 'SANM', 'NFLX', 'FIX', 'BABA', 'GBX', 'FN', 'BHP', 'SMR', 'STRL', 'GM', 'HWM', 'AVAV', 'CRS', 'BLDP', 'CMG', 'EME', 'ECG', 'FLEX', 'CTVA', 'DY', 'RIO', 'RAIL', 'SE', 'MOS', 'CBRS', 'CIFR', 'MTZ', 'DIDIY', 'IESC', 'FMC' ];
 
-    // State & Risk Controls
+    const RISK_FREE_RATE = 0.0445; // 3M T-bill benchmark rate
+    const SECTOR_ETF_MAP = {
+      'Technology': 'XLK',
+      'Financial Services': 'XLF',
+      'Financials': 'XLF',
+      'Healthcare': 'XLV',
+      'Energy': 'XLE',
+      'Industrials': 'XLI',
+      'Consumer Cyclical': 'XLY',
+      'Consumer Discretionary': 'XLY',
+      'Consumer Defensive': 'XLP',
+      'Consumer Staples': 'XLP',
+      'Utilities': 'XLU',
+      'Basic Materials': 'XLB',
+      'Materials': 'XLB',
+      'Communication Services': 'XLC',
+      'Real Estate': 'XLRE'
+    };
+
+    // State
     let appData = [];
     let currentMode = 'READY';
     let currentSortColumn = 'score';
     let currentSortDesc = true;
     let currentSearchQuery = '';
+    let expandedTicker = null;
+
+    let structureMode = localStorage.getItem('collar_structureMode') || 'CALL_CDS';
+    let putStrikePref = localStorage.getItem('collar_putStrikePref') || 'ITM';
+    let alphaResidual = localStorage.getItem('collar_alphaResidual') === 'true';
+    let accountSize = parseFloat(localStorage.getItem('collar_accountSize')) || 100000;
+    let maxRiskPct = parseFloat(localStorage.getItem('collar_maxRiskPct')) || 1.5;
+    let useMargin = localStorage.getItem('collar_useMargin') === 'true';
+    let regimeOverride = localStorage.getItem('collar_regimeOverride') || 'AUTO';
+
+    let benchmarkState = {
+      spyPrice: null, spySma50: null, spySma200: null, vix: null,
+      regime: 'GREEN', multiplier: 1.0, reason: 'Loading benchmarks...',
+      spyRetMap: new Map(),
+      sectorRetMaps: new Map()
+    };
+
+    let activeTrades = JSON.parse(localStorage.getItem('collar_activeTrades') || '[]');
     let peerCorrMap = new Map();
     const tickerDataMap = new Map();
 
-    let accountSize = parseFloat(localStorage.getItem('collar_accountSize')) || 100000;
-    let maxRiskPct = parseFloat(localStorage.getItem('collar_maxRiskPct')) || 3;
-    let useMargin = localStorage.getItem('collar_useMargin') === 'true';
-
-    // Shared IndexedDB Cache
+    // Shared IndexedDB
     const dbPromise = new Promise((resolve, reject) => {
-      const request = indexedDB.open('ErMoveCacheDB', 1);
-      request.onupgradeneeded = (event) => {
-        const db = event.target.result;
-        if (!db.objectStoreNames.contains('cache')) {
-          db.createObjectStore('cache');
-        }
+      const req = indexedDB.open('ErMoveCacheDB', 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('cache')) db.createObjectStore('cache');
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
     });
 
     async function getCache(key) {
@@ -464,6 +580,15 @@
       } catch {}
     }
 
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function isNewBusinessDay(lastDateStr) {
       if (!lastDateStr) return true;
       const lastDate = new Date(lastDateStr);
@@ -484,33 +609,128 @@
       return d;
     }
 
-    function calcDte(dateStr) {
+    function formatLocalDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addCalendarDays(dateInput, days) {
+      const d = (dateInput instanceof Date) ? new Date(dateInput) : parseLocalDate(dateInput);
+      if (!d) return null;
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function subtractTradingDays(dateInput, tradingDays) {
+      const d = (dateInput instanceof Date) ? new Date(dateInput) : parseLocalDate(dateInput);
+      if (!d) return null;
+      let left = tradingDays;
+      while (left > 0) {
+        d.setDate(d.getDate() - 1);
+        const wd = d.getDay();
+        if (wd !== 0 && wd !== 6) left--;
+      }
+      return d;
+    }
+
+    function calcDte(dateStr, refDate = null) {
       const target = parseLocalDate(dateStr);
       if (!target) return null;
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+      const base = refDate ? new Date(refDate) : new Date();
+      base.setHours(0, 0, 0, 0);
+      return Math.round((target - base) / 86400000);
     }
 
-    function toPercent(value) {
-      const num = parseFloat(value);
-      return isNaN(num) ? 0 : (num * 100).toFixed(1);
+    function calcTradingDaysBetween(startDateStr, endDateInput) {
+      const s = parseLocalDate(startDateStr);
+      const e = (endDateInput instanceof Date) ? new Date(endDateInput) : parseLocalDate(endDateInput);
+      if (!s || !e) return null;
+      s.setHours(0, 0, 0, 0);
+      e.setHours(0, 0, 0, 0);
+      if (e < s) return -calcTradingDaysBetween(formatLocalDate(e), s);
+      let count = 0;
+      const cur = new Date(s);
+      while (cur < e) {
+        cur.setDate(cur.getDate() + 1);
+        const wd = cur.getDay();
+        if (wd !== 0 && wd !== 6) count++;
+      }
+      return count;
     }
 
-    function escapeHtml(str) {
-      return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    // Deterministic Monthly 3rd-Friday Expiration
+    function thirdFridayOfMonth(year, monthZeroIdx) {
+      const firstDay = new Date(year, monthZeroIdx, 1);
+      const dow = firstDay.getDay();
+      const firstFridayDate = 1 + ((5 - dow + 7) % 7);
+      return new Date(year, monthZeroIdx, firstFridayDate + 14);
     }
 
-    async function fetchWithRetry(url, retries = 2, delay = 900) {
+    function nextThirdFriday(baseDateInput, minBufferDays = 0) {
+      const base = (baseDateInput instanceof Date) ? new Date(baseDateInput) : parseLocalDate(baseDateInput);
+      if (!base) return null;
+      base.setHours(0, 0, 0, 0);
+      const minDate = new Date(base);
+      minDate.setDate(minDate.getDate() + minBufferDays);
+
+      let y = minDate.getFullYear();
+      let m = minDate.getMonth();
+      let exp = thirdFridayOfMonth(y, m);
+      if (exp < minDate) {
+        m += 1;
+        if (m > 11) { m = 0; y += 1; }
+        exp = thirdFridayOfMonth(y, m);
+      }
+      return {
+        date: exp,
+        dateStr: formatLocalDate(exp),
+        dte: calcDte(formatLocalDate(exp))
+      };
+    }
+
+    // Discrete OCC Strike Rounding
+    function occIncrement(price) {
+      if (price < 25) return 0.5;
+      if (price < 50) return 1.0;
+      if (price < 100) return 2.5;
+      if (price < 250) return 5.0;
+      return 10.0;
+    }
+
+    function snapOccStrike(price, mode = 'NEAREST') {
+      if (!price || price <= 0) return null;
+      const step = occIncrement(price);
+      if (mode === 'CEIL') return Number((Math.ceil(price / step - 1e-9) * step).toFixed(2));
+      if (mode === 'FLOOR') return Number((Math.floor(price / step + 1e-9) * step).toFixed(2));
+      return Number((Math.round(price / step) * step).toFixed(2));
+    }
+
+    // Black-Scholes Exact Normal CDF & Option Pricing
+    function normCdf(x) {
+      const sign = x < 0 ? -1 : 1;
+      const absX = Math.abs(x) / Math.SQRT2;
+      const t = 1 / (1 + 0.3275911 * absX);
+      const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429;
+      const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-absX * absX);
+      return 0.5 * (1 + sign * erf);
+    }
+
+    function bsOptionPrice(isCall, S, K, T, r, q, sigma) {
+      if (!S || !K || S <= 0 || K <= 0 || T <= 0 || !sigma || sigma <= 0) return 0;
+      const sqrtT = Math.sqrt(T);
+      const d1 = (Math.log(S / K) + (r - q + 0.5 * sigma * sigma) * T) / (sigma * sqrtT);
+      const d2 = d1 - sigma * sqrtT;
+      if (isCall) {
+        return Math.max(0.01, S * Math.exp(-q * T) * normCdf(d1) - K * Math.exp(-r * T) * normCdf(d2));
+      }
+      return Math.max(0.01, K * Math.exp(-r * T) * normCdf(-d2) - S * Math.exp(-q * T) * normCdf(-d1));
+    }
+
+    async function fetchWithRetry(url, retries = 2, delay = 800) {
       for (let i = 0; i < retries; i++) {
         try {
           const res = await fetch(url);
-          if (res.status === 429 || res.status >= 500) throw new Error('Rate limit or server error');
+          if (res.status === 429 || res.status >= 500) throw new Error('HTTP ' + res.status);
           return await res.json().catch(() => ({}));
         } catch {
           if (i === retries - 1) return {};
@@ -531,10 +751,8 @@
       let avgLoss = losses / period;
       for (let i = period + 1; i < closes.length; i++) {
         const delta = closes[i] - closes[i - 1];
-        const gain = delta > 0 ? delta : 0;
-        const loss = delta < 0 ? -delta : 0;
-        avgGain = (avgGain * (period - 1) + gain) / period;
-        avgLoss = (avgLoss * (period - 1) + loss) / period;
+        avgGain = (avgGain * (period - 1) + (delta > 0 ? delta : 0)) / period;
+        avgLoss = (avgLoss * (period - 1) + (delta < 0 ? -delta : 0)) / period;
       }
       if (avgLoss === 0) return 100;
       return 100 - 100 / (1 + avgGain / avgLoss);
@@ -566,17 +784,10 @@
         const diffToMon = (day === 0 ? -6 : 1 - day);
         const monday = new Date(d);
         monday.setDate(d.getDate() + diffToMon);
-        const key = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+        const key = formatLocalDate(monday);
         const existing = weekMap.get(key);
         if (!existing) {
-          weekMap.set(key, {
-            date: key,
-            open: c.open,
-            high: c.high,
-            low: c.low,
-            close: c.close,
-            volume: c.volume || 0
-          });
+          weekMap.set(key, { date: key, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 });
         } else {
           existing.high = Math.max(existing.high, c.high);
           existing.low = Math.min(existing.low, c.low);
@@ -587,12 +798,14 @@
       return Array.from(weekMap.values()).sort((a, b) => a.date.localeCompare(b.date));
     }
 
-    function detectZones(candles, atrSeries, currentPrice) {
+    // Phase 2: Age-capped, RVOL-tagged Demand & Supply Zones
+    function detectZones(candles, atrSeries, maxAgeBars) {
       const demandZones = [];
       const supplyZones = [];
-      if (!candles || candles.length < 20) return { demandZones, supplyZones };
+      if (!candles || candles.length < 25) return { demandZones, supplyZones };
 
-      for (let i = 14; i < candles.length - 3; i++) {
+      const minStart = Math.max(20, candles.length - maxAgeBars);
+      for (let i = minStart; i < candles.length - 3; i++) {
         const atr = atrSeries[i];
         if (!atr || atr <= 0) continue;
         const base = candles[i];
@@ -601,13 +814,19 @@
         const isBase = baseRange > 0 && (baseBody <= 0.65 * baseRange || baseRange <= 1.15 * atr);
         if (!isBase) continue;
 
+        let volSum = 0;
+        for (let v = i - 20; v < i; v++) volSum += (candles[v].volume || 0);
+        const volAvg20 = volSum / 20;
+
         const dep1 = candles[i + 1];
         const dep2 = candles[i + 2];
+        const dep1Range = dep1.high - dep1.low || 1;
+        const depRvol = volAvg20 > 0 ? Math.max(dep1.volume || 0, dep2.volume || 0) / volAvg20 : 0;
+        const highVolDep = depRvol >= 1.5;
 
         // Bullish departure -> Demand Zone
         const bullMove1 = dep1.close - dep1.open;
         const bullMove2 = dep2.close - dep1.open;
-        const dep1Range = dep1.high - dep1.low || 1;
         const strongBull = (bullMove1 >= 1.4 * atr && dep1.close > base.high) ||
           (bullMove2 >= 1.8 * atr && dep2.close > dep1.close && dep2.close > base.high);
 
@@ -621,13 +840,7 @@
             if (candles[j].low <= zoneHigh) touches++;
           }
           if (!mitigated && touches <= 2) {
-            demandZones.push({
-              date: base.date,
-              low: zoneLow,
-              high: zoneHigh,
-              touches,
-              strength: Math.max(bullMove1, bullMove2) / atr
-            });
+            demandZones.push({ date: base.date, low: zoneLow, high: zoneHigh, touches, highVolDep, depRvol: Number(depRvol.toFixed(2)) });
           }
         }
 
@@ -647,13 +860,7 @@
             if (candles[j].high >= zoneLow) touches++;
           }
           if (!mitigated && touches <= 2) {
-            supplyZones.push({
-              date: base.date,
-              low: zoneLow,
-              high: zoneHigh,
-              touches,
-              strength: Math.max(bearMove1, bearMove2) / atr
-            });
+            supplyZones.push({ date: base.date, low: zoneLow, high: zoneHigh, touches, highVolDep, depRvol: Number(depRvol.toFixed(2)) });
           }
         }
       }
@@ -661,9 +868,10 @@
       return { demandZones, supplyZones };
     }
 
-    function detectSwingTrendSupport(dailyCandles, atr14, currentPrice) {
-      if (!dailyCandles || dailyCandles.length < 30 || !atr14) return null;
-      const startIdx = Math.max(2, dailyCandles.length - 120);
+    // Phase 2: 3-Touch Rising Swing-Low Trendline (slope <= 1.5*ATR14 per 21td, forbidden in Wk DOWN)
+    function detectSwingTrendSupport(dailyCandles, atr14, currentPrice, wkTrend) {
+      if (!dailyCandles || dailyCandles.length < 40 || !atr14 || wkTrend === 'DOWN') return null;
+      const startIdx = Math.max(2, dailyCandles.length - 140);
       const swingLows = [];
       for (let i = startIdx; i < dailyCandles.length - 3; i++) {
         const l = dailyCandles[i].low;
@@ -673,21 +881,59 @@
         }
       }
       if (swingLows.length < 2) return null;
-      const last = swingLows[swingLows.length - 1];
-      const prev = swingLows[swingLows.length - 2];
-      if (last.low <= prev.low || last.idx === prev.idx) return null;
 
-      const slope = (last.low - prev.low) / (last.idx - prev.idx);
-      const projected = last.low + slope * ((dailyCandles.length - 1) - last.idx);
-      // Verify price hasn't broken far below the trendline recently
+      // Require 2 prior rising swing lows + current 3rd touch
+      const p2 = swingLows[swingLows.length - 1];
+      const p1 = swingLows[swingLows.length - 2];
+      if (p2.low <= p1.low || p2.idx === p1.idx) return null;
+
+      const slopePerBar = (p2.low - p1.low) / (p2.idx - p1.idx);
+      const maxSlopePerBar = (1.5 * atr14) / 21;
+      if (slopePerBar <= 0 || slopePerBar > maxSlopePerBar) return null;
+
+      const curIdx = dailyCandles.length - 1;
+      if (curIdx - p2.idx < 5) return null; // current touch must be distinct from p2
+      const projected = p2.low + slopePerBar * (curIdx - p2.idx);
       const distAtr = (currentPrice - projected) / atr14;
       if (distAtr >= -0.4 && distAtr <= 1.0) {
-        return { level: projected, distAtr, date: `${prev.date}→${last.date}` };
+        return { level: projected, distAtr, date: `${p1.date}→${p2.date} (3rd touch)` };
       }
       return null;
     }
 
-    function analyzePriceAction(rawHistory, latestPrice) {
+    function computeRvExEr(candles, pastErDates) {
+      if (!candles || candles.length < 35) return null;
+      const dateToIdx = new Map();
+      candles.forEach((c, i) => dateToIdx.set(c.date, i));
+
+      const excludedIdx = new Set();
+      for (const erDateStr of (pastErDates || [])) {
+        let idx = dateToIdx.get(erDateStr);
+        if (idx === undefined) {
+          // Find nearest trading day >= erDateStr
+          idx = candles.findIndex(c => c.date >= erDateStr);
+        }
+        if (idx >= 0) {
+          excludedIdx.add(idx - 1);
+          excludedIdx.add(idx);
+          excludedIdx.add(idx + 1);
+        }
+      }
+
+      const cleanReturns = [];
+      for (let i = candles.length - 1; i >= 1 && cleanReturns.length < 30; i--) {
+        if (excludedIdx.has(i)) continue;
+        if (candles[i].close > 0 && candles[i - 1].close > 0) {
+          cleanReturns.push(Math.log(candles[i].close / candles[i - 1].close));
+        }
+      }
+      if (cleanReturns.length < 15) return null;
+      const mean = cleanReturns.reduce((s, v) => s + v, 0) / cleanReturns.length;
+      const variance = cleanReturns.reduce((s, v) => s + (v - mean) * (v - mean), 0) / (cleanReturns.length - 1);
+      return parseFloat((Math.sqrt(variance) * Math.sqrt(252) * 100).toFixed(2));
+    }
+
+    function analyzePriceAction(rawHistory, latestPrice, pastErDates, lastCompletedEr) {
       const candles = (rawHistory || [])
         .map(d => ({
           date: d.date,
@@ -707,11 +953,8 @@
       const atr14 = dailyAtrs[dailyAtrs.length - 1] || 0;
       const closes = candles.map(c => c.close);
       const rsi14 = calculateRSI(closes, 14);
+      const rvExEr = computeRvExEr(candles, pastErDates);
 
-      const last10Closes = closes.slice(-10);
-      const high10d = last10Closes.length ? Math.max(...last10Closes) : 0;
-
-      // Weekly aggregation & trend
       const weeklyCandles = aggregateWeeklyCandles(candles);
       const wkAtrs = computeATRSeries(weeklyCandles, 14);
       const wkCloses = weeklyCandles.map(c => c.close);
@@ -723,47 +966,177 @@
         else if (refPrice < smaNow && smaNow < smaPrev) wkTrend = 'DOWN';
       }
 
-      const dailyZones = detectZones(candles, dailyAtrs, refPrice);
-      const weeklyZones = detectZones(weeklyCandles, wkAtrs, refPrice);
-      const trendSupport = detectSwingTrendSupport(candles, atr14, refPrice);
+      const dailyZones = detectZones(candles, dailyAtrs, 180);
+      const weeklyZones = detectZones(weeklyCandles, wkAtrs, 104);
+      const trendSupport = detectSwingTrendSupport(candles, atr14, refPrice, wkTrend);
 
-      const dailyDzs = dailyZones.demandZones.slice(-5);
-      const weeklyDzs = weeklyZones.demandZones.slice(-5);
-      const dailySzs = dailyZones.supplyZones.slice(-5).map(z => ({ ...z, tf: 'Day' }));
-      const weeklySzs = weeklyZones.supplyZones.slice(-5).map(z => ({ ...z, tf: 'Wk' }));
+      const dailyDzs = dailyZones.demandZones.slice(-6);
+      const weeklyDzs = weeklyZones.demandZones.slice(-6);
+      const dailySzs = dailyZones.supplyZones.slice(-6).map(z => ({ ...z, tf: 'Day' }));
+      const weeklySzs = weeklyZones.supplyZones.slice(-6).map(z => ({ ...z, tf: 'Wk' }));
 
-      // Compact last 91 closes -> 90 log returns for fast dynamic peer correlation
-      const tail91 = candles.slice(-91);
-      const returns90 = [];
-      for (let i = 1; i < tail91.length; i++) {
-        returns90.push({
-          date: tail91[i].date,
-          r: Math.log(tail91[i].close / tail91[i - 1].close)
-        });
+      // PEAD Gap Low & ER Volume Check
+      let peadMetrics = null;
+      if (lastCompletedEr && lastCompletedEr.report_date) {
+        const rDate = lastCompletedEr.report_date;
+        const rTime = lastCompletedEr.report_time;
+        let erBarIdx = -1;
+        if (rTime === 'premarket' || rTime === 'bmo' || rTime === 'PM') {
+          erBarIdx = candles.findIndex(c => c.date >= rDate);
+        } else {
+          erBarIdx = candles.findIndex(c => c.date > rDate);
+        }
+        if (erBarIdx > 20) {
+          const erBar = candles[erBarIdx];
+          const prevBar = candles[erBarIdx - 1];
+          let vSum = 0;
+          for (let k = erBarIdx - 20; k < erBarIdx; k++) vSum += (candles[k].volume || 0);
+          const avgV20 = vSum / 20;
+          const erRelVol = avgV20 > 0 ? erBar.volume / avgV20 : 0;
+          const daysSinceEr = (candles.length - 1) - erBarIdx;
+          const gapMovePct = lastCompletedEr.post_1d !== null
+            ? lastCompletedEr.post_1d * 100
+            : ((erBar.close - prevBar.close) / prevBar.close) * 100;
+          peadMetrics = {
+            daysSinceEr,
+            erBarDate: erBar.date,
+            erGapLow: erBar.low,
+            erRelVol,
+            gapMovePct
+          };
+        }
       }
 
+      // Compact date->close lookup for recent 120 days (used for peer sympathy verification + 90d log returns)
+      const tail121 = candles.slice(-121);
+      const dailyRetMap = {};
+      const returns90 = [];
+      for (let i = 1; i < tail121.length; i++) {
+        const lr = Math.log(tail121[i].close / tail121[i - 1].close);
+        dailyRetMap[tail121[i].date] = lr;
+        if (i >= tail121.length - 90) {
+          returns90.push({ date: tail121[i].date, r: lr });
+        }
+      }
+
+      // Store date -> close map for past ~1.8y ER reaction verification
+      const closeByDate = {};
+      for (const c of candles) closeByDate[c.date] = c.close;
+
       const avgVol30 = candles.slice(-30).reduce((s, c) => s + c.volume, 0) / Math.min(30, candles.length);
-      const latestVol = candles[candles.length - 1].volume;
-      const rvol = avgVol30 > 0 ? latestVol / avgVol30 : 0;
 
       return {
         atr14,
         rsi14: rsi14 !== null ? parseFloat(rsi14.toFixed(1)) : null,
-        high10d,
+        rvExEr,
         wkTrend,
         dailyDzs,
         weeklyDzs,
         trendSupport,
         dailySzs,
         weeklySzs,
+        peadMetrics,
         avgVol30,
-        rvol,
-        returns90
+        returns90,
+        closeByDate
       };
     }
 
-    async function fetchOhlcvCached(ticker, latestPrice) {
-      const cacheKey = `Collar_ohlcv_v3_${ticker}`;
+    async function fetchBenchmarks() {
+      const cacheKey = 'Collar_bench_v2';
+      const cached = await getCache(cacheKey);
+      if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt)) {
+        applyBenchmarkData(cached.data);
+        return;
+      }
+      const etfList = ['SPY', 'VIX', ...new Set(Object.values(SECTOR_ETF_MAP))];
+      const results = await Promise.all(etfList.map(async (sym) => {
+        const [h, p] = await Promise.all([
+          fetchWithRetry(`https://phx.unusualwhales.com/api/companies/${sym}/get_historical_prices?limit=260`),
+          sym === 'SPY' ? fetchWithRetry(`https://phx.unusualwhales.com/api/ticker/SPY/price/`) : Promise.resolve({})
+        ]);
+        return { sym, history: h.history || [], curr: parseFloat(p.curr) || parseFloat(p.prev) || 0 };
+      }));
+
+      const payload = {};
+      for (const item of results) {
+        const candles = item.history
+          .map(d => ({ date: d.date, close: parseFloat(d.close_price) }))
+          .filter(d => d.date && !isNaN(d.close) && d.close > 0)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        const closes = candles.map(c => c.close);
+        const lastClose = item.curr > 0 ? item.curr : (closes[closes.length - 1] || null);
+        const sma50 = closes.length >= 50 ? closes.slice(-50).reduce((s, v) => s + v, 0) / 50 : null;
+        const sma200 = closes.length >= 200 ? closes.slice(-200).reduce((s, v) => s + v, 0) / 200 : null;
+        const rets = {};
+        for (let i = 1; i < candles.length; i++) {
+          rets[candles[i].date] = Math.log(candles[i].close / candles[i - 1].close);
+        }
+        payload[item.sym] = { lastClose, sma50, sma200, rets };
+      }
+
+      await setCache(cacheKey, { data: payload, fetchedAt: new Date().toISOString() });
+      applyBenchmarkData(payload);
+    }
+
+    function applyBenchmarkData(payload) {
+      const spy = payload.SPY || {};
+      const vix = payload.VIX || {};
+      benchmarkState.spyPrice = spy.lastClose || null;
+      benchmarkState.spySma50 = spy.sma50 || null;
+      benchmarkState.spySma200 = spy.sma200 || null;
+      benchmarkState.vix = vix.lastClose || null;
+      benchmarkState.spyRetMap = new Map(Object.entries(spy.rets || {}));
+      benchmarkState.sectorRetMaps = new Map();
+      for (const etf of new Set(Object.values(SECTOR_ETF_MAP))) {
+        if (payload[etf]) {
+          benchmarkState.sectorRetMaps.set(etf, new Map(Object.entries(payload[etf].rets || {})));
+        }
+      }
+      updateRegimeDisplay();
+    }
+
+    function updateRegimeDisplay() {
+      const { spyPrice, spySma50, spySma200, vix } = benchmarkState;
+      let regime = 'GREEN';
+      let reason = 'Auto';
+
+      if (regimeOverride !== 'AUTO') {
+        regime = regimeOverride;
+        reason = 'Manual Override';
+      } else if (vix !== null && vix > 25) {
+        regime = 'RED';
+        reason = `VIX ${vix.toFixed(1)} > 25`;
+      } else if (spyPrice && spySma50 && spySma200) {
+        if (spyPrice < spySma50 || (vix !== null && vix >= 20)) {
+          regime = 'YELLOW';
+          reason = spyPrice < spySma50 ? `SPY $${spyPrice.toFixed(1)} < 50D $${spySma50.toFixed(1)}` : `VIX ${vix.toFixed(1)} (20-25)`;
+        } else {
+          regime = 'GREEN';
+          reason = `SPY $${spyPrice.toFixed(1)} > 50D/200D | VIX ${vix !== null ? vix.toFixed(1) : 'N/A'}`;
+        }
+      } else {
+        regime = 'YELLOW';
+        reason = 'Benchmark unavailable (0.5x cautious)';
+      }
+
+      benchmarkState.regime = regime;
+      benchmarkState.multiplier = regime === 'GREEN' ? 1.0 : regime === 'YELLOW' ? 0.5 : 1.0;
+      benchmarkState.reason = reason;
+
+      const pill = document.getElementById('regimePill');
+      const det = document.getElementById('regimeDetail');
+      if (pill) {
+        pill.className = `regime-pill regime-${regime}`;
+        pill.textContent = `Regime: ${regime} (${regime === 'GREEN' ? '1.0x' : regime === 'YELLOW' ? '0.5x' : 'Mirror Short'})`;
+      }
+      if (det) {
+        det.textContent = `${reason} | VIX3M: N/A (Check Broker)`;
+      }
+    }
+
+    async function fetchOhlcvCached(ticker, latestPrice, pastErDates, lastCompletedEr) {
+      const cacheKey = `Collar_ohlcv_v4_${ticker}`;
       const cached = await getCache(cacheKey);
       if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt)) {
         return cached.data;
@@ -771,7 +1144,7 @@
       try {
         const json = await fetchWithRetry(`https://phx.unusualwhales.com/api/companies/${ticker}/get_historical_prices?limit=500`);
         if (json && Array.isArray(json.history) && json.history.length > 0) {
-          const analyzed = analyzePriceAction(json.history, latestPrice);
+          const analyzed = analyzePriceAction(json.history, latestPrice, pastErDates, lastCompletedEr);
           if (analyzed) {
             await setCache(cacheKey, { data: analyzed, fetchedAt: new Date().toISOString() });
             return analyzed;
@@ -779,25 +1152,6 @@
         }
       } catch {}
       return cached && cached.data ? cached.data : null;
-    }
-
-    async function getFinancialsCached(ticker) {
-      const cacheKey = `Straddle_fin_${ticker}`;
-      const cached = await getCache(cacheKey);
-      if (cached && cached.total_revenue) return cached;
-      try {
-        const res = await fetchWithRetry(`https://phx.unusualwhales.com/api/stock/${ticker}/av/financials`);
-        if (res && res.data && res.data.income_statements) {
-          const annual = res.data.income_statements.find(r => r.report_type === 'annual');
-          const ttm = annual ? parseFloat(annual.total_revenue) : 0;
-          if (ttm > 0) {
-            const data = { total_revenue: ttm };
-            await setCache(cacheKey, data);
-            return data;
-          }
-        }
-      } catch {}
-      return { total_revenue: 0 };
     }
 
     async function fetchEarnings(ticker) {
@@ -811,92 +1165,154 @@
 
         if (!json.data || json.data.length === 0) return null;
 
-        let latest = json.data[json.data.length - 1];
-        const next = latest;
-        const last4Quarters = json.data.slice(-5, -1);
-        const last8Completed = json.data.slice(-9, -1);
+        const todayStr = formatLocalDate(new Date());
+        // Separate upcoming/next vs last completed
+        let next = json.data[json.data.length - 1];
+        let lastCompleted = null;
+        for (let i = json.data.length - 1; i >= 0; i--) {
+          const ev = json.data[i];
+          if (!ev.report_date) continue;
+          if (ev.report_date < todayStr || (ev.report_date === todayStr && (ev.report_time === 'premarket' || ev.report_time === 'bmo'))) {
+            lastCompleted = ev;
+            break;
+          }
+        }
+        if (!lastCompleted && json.data.length > 1) lastCompleted = json.data[json.data.length - 2];
 
-        const avgHistoricRealizedMove = last4Quarters
-          .map(q => Math.abs(parseFloat(q.post_earnings_move_1d) || 0))
-          .filter(m => m > 0)
-          .reduce((sum, m, _, arr) => sum + m / arr.length, 0);
+        const lastCompletedIdx = lastCompleted ? json.data.indexOf(lastCompleted) : -1;
+        const completedSlice = lastCompletedIdx >= 0
+          ? json.data.slice(Math.max(0, lastCompletedIdx - 7), lastCompletedIdx + 1)
+          : json.data.slice(-9, -1);
+        const last4Completed = completedSlice.slice(-4);
 
-        const pre2wMoves = last8Completed
+        const realizedMoves4Q = last4Completed
+          .map(q => Math.abs(parseFloat(q.post_earnings_move_1d)))
+          .filter(v => !isNaN(v) && v > 0);
+        const avg4Q = realizedMoves4Q.length > 0
+          ? (realizedMoves4Q.reduce((s, v) => s + v, 0) / realizedMoves4Q.length) * 100
+          : null;
+
+        const drops8Q = completedSlice
+          .map(q => parseFloat(q.post_earnings_move_1d))
+          .filter(v => !isNaN(v) && v < 0);
+        const max8QDropPct = drops8Q.length > 0 ? Math.abs(Math.min(...drops8Q)) * 100 : 0;
+
+        const pre2wArr = completedSlice
           .map(q => parseFloat(q.pre_earnings_move_2w))
           .filter(v => !isNaN(v));
-        const preEr2wWin = pre2wMoves.length > 0
-          ? Math.round((pre2wMoves.filter(v => v > 0).length / pre2wMoves.length) * 100)
-          : null;
-        const preEr2wAvg = pre2wMoves.length > 0
-          ? parseFloat(((pre2wMoves.reduce((s, v) => s + v, 0) / pre2wMoves.length) * 100).toFixed(1))
+        const preEr2wWins = pre2wArr.filter(v => v > 0).length;
+        const preEr2wCount = pre2wArr.length;
+        const preEr2wShrunkWin = preEr2wCount > 0 ? ((preEr2wWins + 2) / (preEr2wCount + 4)) * 100 : null;
+        const preEr2wMedian = preEr2wCount > 0
+          ? [...pre2wArr].sort((a, b) => a - b)[Math.floor(preEr2wCount / 2)] * 100
           : null;
 
-        if (!latest.post_earnings_move_3d && json.data.length > 1) {
-          latest = json.data[json.data.length - 2];
-        }
+        // Post-ER 5D Drift (T+1 to T+5 using 1w vs 1d returns)
+        const post5dArr = completedSlice
+          .map(q => {
+            const d1 = parseFloat(q.post_earnings_move_1d);
+            const w1 = parseFloat(q.post_earnings_move_1w);
+            if (isNaN(d1) || isNaN(w1) || (1 + d1) <= 0) return NaN;
+            return ((1 + w1) / (1 + d1) - 1) * 100;
+          })
+          .filter(v => !isNaN(v));
+        const post5dWinRate = post5dArr.length > 0 ? (post5dArr.filter(v => v > 0).length / post5dArr.length) * 100 : null;
+        const post5dMedian = post5dArr.length > 0
+          ? [...post5dArr].sort((a, b) => a - b)[Math.floor(post5dArr.length / 2)]
+          : null;
+
+        const epsBeats = completedSlice.filter(q => {
+          const act = parseFloat(q.actual_eps), est = parseFloat(q.eps_mean_est);
+          return !isNaN(act) && !isNaN(est) && act > est;
+        });
+        const epsValid = completedSlice.filter(q => !isNaN(parseFloat(q.actual_eps)) && !isNaN(parseFloat(q.eps_mean_est)));
+        const beatRate = epsValid.length > 0 ? (epsBeats.length / epsValid.length) * 100 : null;
+
+        const pastErEvents = completedSlice.map(q => ({
+          report_date: q.report_date,
+          report_time: q.report_time,
+          post_1d: isNaN(parseFloat(q.post_earnings_move_1d)) ? null : parseFloat(q.post_earnings_move_1d)
+        }));
+        const pastErDates = pastErEvents.map(e => e.report_date).filter(Boolean);
 
         const company = jsonInfo.company || {};
         const ivData = (jsonIvData && jsonIvData.data) ? jsonIvData.data : {};
 
-        const ivPct = ivData.iv ? parseFloat(ivData.iv) * 100 : 0;
-        const rvPct = ivData.rv ? parseFloat(ivData.rv) * 100 : 0;
-        const ivRank = ivData.iv_rank ? parseFloat(ivData.iv_rank) : 999;
+        const ivPct = ivData.iv ? parseFloat(ivData.iv) * 100 : null;
+        const rvPct = ivData.rv ? parseFloat(ivData.rv) * 100 : null;
+        const ivRank = ivData.iv_rank ? parseFloat(ivData.iv_rank) : null;
 
         const latestPrice = parseFloat(jsonPrice.curr) || parseFloat(jsonPrice.prev) || 0;
         const reportTime = next.report_time === 'unknown' || !next.report_time
           ? '-'
-          : next.report_time === 'premarket'
-            ? 'PM'
-            : next.report_time === 'postmarket'
-              ? 'AH'
-              : next.report_time;
+          : next.report_time === 'premarket' ? 'PM' : next.report_time === 'postmarket' ? 'AH' : next.report_time;
+        const confirmedEr = (next.source === 'company') || (reportTime !== '-');
+
+        const rawExpMove = parseFloat(next.expected_move_perc);
+        const straddlePct = (!isNaN(rawExpMove) && rawExpMove > 0) ? rawExpMove * 100 : null;
+
+        const ttmDiv = parseFloat(company.ttm_dividend_rate);
+        const divYield = parseFloat(company.dividend_yield);
+        const exDivDate = company.next_dividend_date || company.ex_dividend_date || null;
+        const divAmt = (!isNaN(ttmDiv) && ttmDiv > 0)
+          ? ttmDiv / 4
+          : (!isNaN(divYield) && divYield > 0 && latestPrice > 0)
+            ? (latestPrice * divYield) / 4
+            : null;
+
+        const lastCompletedSummary = lastCompleted ? {
+          report_date: lastCompleted.report_date,
+          report_time: lastCompleted.report_time,
+          post_1d: isNaN(parseFloat(lastCompleted.post_earnings_move_1d)) ? null : parseFloat(lastCompleted.post_earnings_move_1d)
+        } : null;
 
         return {
           ticker,
           price: latestPrice,
           er_date: next.report_date || 'N/A',
-          report_date: latest.report_date || 'N/A',
           report_time: reportTime,
-          straddle: toPercent(next.expected_move_perc) || 0,
-          expected_move_perc: toPercent(latest.expected_move_perc) || 0,
-          post_earnings_move_1d: toPercent(latest.post_earnings_move_1d) || 0,
-          avgHistoricMove: avgHistoricRealizedMove * 100 || 0,
-          preEr2wWin,
-          preEr2wAvg,
+          confirmedEr,
+          straddlePct,
+          avg4Q,
+          max8QDropPct,
+          preEr2wWins,
+          preEr2wCount,
+          preEr2wShrunkWin,
+          preEr2wMedian,
+          post5dWinRate,
+          post5dMedian,
+          beatRate,
+          pastErEvents,
+          pastErDates,
+          lastCompletedSummary,
           ivPct,
           rvPct,
-          iv_rank: ivRank,
-          beta: parseFloat(company.beta) || 0,
-          ma50: parseFloat(company.day50_moving_avg) || 0,
-          ma200: parseFloat(company.day200_moving_avg) || 0,
-          high52w: parseFloat(company.week52_high) || 0,
-          low52w: parseFloat(company.week52_low) || 0,
+          ivRank,
+          beta: parseFloat(company.beta) || null,
+          ma50: parseFloat(company.day50_moving_avg) || null,
+          ma200: parseFloat(company.day200_moving_avg) || null,
+          high52w: parseFloat(company.week52_high) || null,
           marketcap: parseFloat(company.marketcap) || 0,
           avg30_volume: parseFloat(company.avg30_volume) || 0,
+          sector: company.sector || '',
           industry: company.industry_type || '',
-          next_dividend_date: company.next_dividend_date || company.ex_dividend_date || null,
-          dividend_yield: parseFloat(company.dividend_yield) || 0
+          exDivDate,
+          divAmt,
+          divYield: !isNaN(divYield) ? divYield : 0
         };
-      } catch (err) {
-        console.error(`Error fetching ${ticker}:`, err);
+      } catch {
         return null;
       }
     }
 
     async function fetchTickerBundle(ticker) {
-      const cacheKey = `Straddle_er_${ticker}`;
+      const cacheKey = `Collar_er_v2_${ticker}`;
       let cached = await getCache(cacheKey);
       let erData = null;
 
-      const needsFullRefresh = !cached || !cached.data || !cached.fetchedAt ||
-        isNewBusinessDay(cached.fetchedAt) ||
-        cached.data.ivPct === undefined ||
-        cached.data.preEr2wWin === undefined ||
-        cached.data.avg30_volume === undefined;
-
-      if (!needsFullRefresh) {
+      if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt)) {
         erData = cached.data;
-        const diffHours = (Date.now() - new Date(cached.fetchedAt)) / (1000 * 60 * 60);
+        const diffHours = (Date.now() - new Date(cached.fetchedAt)) / 3600000;
         if (diffHours >= 1) {
           try {
             const res = await fetch(`https://phx.unusualwhales.com/api/ticker/${ticker}/price/`);
@@ -912,40 +1328,225 @@
           } catch {}
         }
       } else {
-        const fresh = await fetchEarnings(ticker);
-        if (fresh) {
-          // Merge safely so ErMove.htm cached fields (like history/mcp) aren't wiped if present
-          erData = cached && cached.data ? { ...cached.data, ...fresh } : fresh;
+        erData = await fetchEarnings(ticker);
+        if (erData) {
           await setCache(cacheKey, { data: erData, fetchedAt: new Date().toISOString() });
         }
       }
 
       if (!erData) return null;
-      const ohlcv = await fetchOhlcvCached(ticker, erData.price);
+      const ohlcv = await fetchOhlcvCached(ticker, erData.price, erData.pastErDates, erData.lastCompletedSummary);
       return { erData, ohlcv };
+    }
+
+    // Phase 2: Exact OLS residual stripping BOTH SPY and Sector/Industry proxy
+    function solve3x3(A, b) {
+      // Gaussian elimination with partial pivoting
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let col = 0; col < 3; col++) {
+        let maxRow = col;
+        for (let r = col + 1; r < 3; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+        }
+        [M[col], M[maxRow]] = [M[maxRow], M[col]];
+        if (Math.abs(M[col][col]) < 1e-12) return null;
+        for (let r = col + 1; r < 3; r++) {
+          const factor = M[r][col] / M[col][col];
+          for (let c = col; c < 4; c++) M[r][c] -= factor * M[col][c];
+        }
+      }
+      const x = [0, 0, 0];
+      for (let r = 2; r >= 0; r--) {
+        let sum = M[r][3];
+        for (let c = r + 1; c < 3; c++) sum -= M[r][c] * x[c];
+        x[r] = sum / M[r][r];
+      }
+      return x;
+    }
+
+    function computeResidualPeers() {
+      if (benchmarkState.spyRetMap.size < 50) return;
+      const spyDates = Array.from(benchmarkState.spyRetMap.keys()).slice(-90);
+      const D = spyDates.length;
+      if (D < 50) return;
+
+      // Build industry equal-weighted proxy fallback for sectors without a mapped ETF
+      const industryBuckets = new Map();
+      for (const [ticker, item] of tickerDataMap.entries()) {
+        const ind = (item.erData.industry || '').trim();
+        if (!ind || !item.ohlcv || !item.ohlcv.returns90) continue;
+        if (!industryBuckets.has(ind)) industryBuckets.set(ind, []);
+        industryBuckets.get(ind).push(item.ohlcv.returns90);
+      }
+
+      const byIndustry = new Map();
+      for (const [ticker, item] of tickerDataMap.entries()) {
+        const ind = (item.erData.industry || '').trim();
+        // STRICT: Skip PEER matching if industry_type is blank
+        if (!ind || !item.ohlcv || !item.ohlcv.returns90 || item.ohlcv.returns90.length < 60) continue;
+
+        const stockRetMap = new Map(item.ohlcv.returns90.map(x => [x.date, x.r]));
+        const etfSym = SECTOR_ETF_MAP[item.erData.sector];
+        const secMap = etfSym ? benchmarkState.sectorRetMaps.get(etfSym) : null;
+
+        // Build industry proxy map if sector ETF unavailable
+        let indProxyMap = null;
+        if (!secMap) {
+          const bucket = industryBuckets.get(ind) || [];
+          if (bucket.length < 2) continue;
+          indProxyMap = new Map();
+          for (const d of spyDates) {
+            let sum = 0, cnt = 0;
+            for (const arr of bucket) {
+              const found = arr.find(x => x.date === d);
+              if (found) { sum += found.r; cnt++; }
+            }
+            if (cnt > 0) indProxyMap.set(d, sum / cnt);
+          }
+        }
+        const factor2Map = secMap || indProxyMap;
+
+        // Gather overlapping observations (1, r_SPY, r_Sector) -> r_Stock
+        const rows = [];
+        for (const d of spyDates) {
+          const ys = stockRetMap.get(d);
+          const x1 = benchmarkState.spyRetMap.get(d);
+          const x2 = factor2Map.get(d);
+          if (ys !== undefined && x1 !== undefined && x2 !== undefined) {
+            rows.push({ d, ys, x1, x2 });
+          }
+        }
+        if (rows.length < 50) continue;
+
+        // Normal equations (X'X + ridge) * beta = X'y
+        const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        const b = [0, 0, 0];
+        for (const r of rows) {
+          const v = [1, r.x1, r.x2];
+          for (let i = 0; i < 3; i++) {
+            b[i] += v[i] * r.ys;
+            for (let j = 0; j < 3; j++) A[i][j] += v[i] * v[j];
+          }
+        }
+        A[1][1] += 1e-8;
+        A[2][2] += 1e-8;
+        const beta = solve3x3(A, b);
+        if (!beta) continue;
+
+        // Compute normalized residual vector on spyDates grid
+        const residMap = new Map();
+        for (const r of rows) {
+          residMap.set(r.d, r.ys - (beta[0] + beta[1] * r.x1 + beta[2] * r.x2));
+        }
+
+        const vec = new Float64Array(D);
+        let sum = 0;
+        for (let i = 0; i < D; i++) {
+          const val = residMap.get(spyDates[i]) || 0;
+          vec[i] = val;
+          sum += val;
+        }
+        const mean = sum / D;
+        let normSq = 0;
+        for (let i = 0; i < D; i++) {
+          vec[i] -= mean;
+          normSq += vec[i] * vec[i];
+        }
+        const denom = Math.sqrt(normSq);
+        if (denom === 0) continue;
+        for (let i = 0; i < D; i++) vec[i] /= denom;
+
+        if (!byIndustry.has(ind)) byIndustry.set(ind, []);
+        byIndustry.get(ind).push({ ticker, vec, item });
+      }
+
+      peerCorrMap = new Map();
+      for (const [, group] of byIndustry.entries()) {
+        for (let i = 0; i < group.length; i++) {
+          const a = group[i];
+          const matches = [];
+          for (let j = 0; j < group.length; j++) {
+            if (i === j) continue;
+            const b = group[j];
+            let dot = 0;
+            for (let k = 0; k < D; k++) dot += a.vec[k] * b.vec[k];
+            if (dot < 0.45) continue;
+
+            // Verify historical >= 3/4 quarters positive sympathy reaction on peer b's ER dates
+            const bPast = b.item.erData.pastErEvents || [];
+            const aCloses = a.item.ohlcv.closeByDate || {};
+            const aDates = Object.keys(aCloses).sort();
+            let sympHits = 0, sympTotal = 0;
+            for (const ev of bPast.slice(-4)) {
+              if (!ev.report_date || ev.post_1d === null || Math.abs(ev.post_1d) < 0.015) continue;
+              const isPm = ev.report_time === 'premarket' || ev.report_time === 'bmo';
+              const idx = isPm
+                ? aDates.findIndex(dt => dt >= ev.report_date)
+                : aDates.findIndex(dt => dt > ev.report_date);
+              if (idx > 0) {
+                const aRet = (aCloses[aDates[idx]] - aCloses[aDates[idx - 1]]) / aCloses[aDates[idx - 1]];
+                sympTotal++;
+                if (aRet * ev.post_1d > 0) sympHits++;
+              }
+            }
+            if (sympTotal >= 3 && sympHits >= 3) {
+              matches.push({ ticker: b.ticker, r_resid: parseFloat(dot.toFixed(2)), sympHits, sympTotal });
+            }
+          }
+          matches.sort((x, y) => y.r_resid - x.r_resid);
+          peerCorrMap.set(a.ticker, matches.slice(0, 5));
+        }
+      }
+    }
+
+    function computeSectorHeatStats() {
+      let totalHeat = 0;
+      let totalSpyBetaNotional = 0;
+      const sectorCounts = new Map();
+      const sectorRisk = new Map();
+
+      for (const tr of activeTrades) {
+        totalHeat += Number(tr.maxRisk) || 0;
+        const beta = Number(tr.beta) || 1;
+        totalSpyBetaNotional += (Number(tr.notional) || 0) * beta;
+        const sec = tr.sector || 'Unknown';
+        sectorCounts.set(sec, (sectorCounts.get(sec) || 0) + 1);
+        sectorRisk.set(sec, (sectorRisk.get(sec) || 0) + (Number(tr.maxRisk) || 0));
+      }
+
+      return { totalHeat, totalSpyBetaNotional, sectorCounts, sectorRisk };
     }
 
     function evaluateCollarMetrics(item) {
       const { ticker, erData, ohlcv } = item;
       const price = erData.price || 0;
       const dte = calcDte(erData.er_date);
+      const t1 = item.t1;
+      const t1Price = (t1 && typeof t1 === 'object' && t1.price) ? parseFloat(t1.price) : null;
+      const t1Pct = (t1Price !== null && price > 0) ? ((t1Price - price) / price) * 100 : null;
 
-      // P ratio (straddle vs last implied / 4Q avg)
-      const sc = erData.straddle && erData.straddle != 0 ? parseFloat((parseFloat(erData.straddle) * 1.15).toFixed(1)) : 0;
-      let ec = erData.expected_move_perc && erData.expected_move_perc != 0 ? parseFloat((parseFloat(erData.expected_move_perc) * 1.15).toFixed(1)) : 0;
-      ec = ec > 0 ? ec : (erData.avgHistoricMove || 0);
-      const p_ratio = (sc > 0 && ec > 0) ? parseFloat((((sc - ec) / ec) * 100).toFixed(1)) : 999;
+      // Quarantine checks (Phase 1.1)
+      const quarReasons = [];
+      if (t1Pct !== null && (!Number.isFinite(t1Pct) || Math.abs(t1Pct) > 150)) {
+        quarReasons.push(`Bad Target (${t1Pct.toFixed(0)}%)`);
+      }
+      if (dte !== null && dte >= 0 && dte <= 30 && (!erData.straddlePct || erData.straddlePct <= 0)) {
+        quarReasons.push('No Straddle');
+      }
+      const unconfirmedNearEr = (dte !== null && dte >= 0 && dte <= 14 && (!erData.confirmedEr || erData.report_time === '-'));
+      if (unconfirmedNearEr) {
+        quarReasons.push('Unconfirmed ER');
+      }
 
-      // Support evaluation within [-0.25..+1.0] ATR (or [-0.5..+1.0] ATR for MAs)
+      // Support Detection (STRICT: NO fallback DistATR when Support === "-")
       const atr14 = ohlcv ? ohlcv.atr14 : 0;
-      const atrPct = (atr14 > 0 && price > 0) ? (atr14 / price) * 100 : 0;
-      const ma50Ratio = erData.ma50 ? ((price - erData.ma50) / erData.ma50) * 100 : 0;
-      const ma200Ratio = erData.ma200 ? ((price - erData.ma200) / erData.ma200) * 100 : 0;
+      const atrPct = (atr14 > 0 && price > 0) ? (atr14 / price) * 100 : null;
+      const wkTrend = ohlcv ? ohlcv.wkTrend : 'FLAT';
 
       const pickLiveDemand = (zones) => {
         if (!zones || !zones.length || !atr14 || !price) return null;
         const valid = zones
-          .filter(z => price >= z.low - 0.35 * atr14 && price <= z.high + 3.0 * atr14)
+          .filter(z => price >= z.low - 0.25 * atr14 && (price - z.high) / atr14 <= 1.0)
           .sort((a, b) => Math.abs(price - a.high) - Math.abs(price - b.high));
         return valid[0] || null;
       };
@@ -956,301 +1557,460 @@
       if (ohlcv && atr14 > 0 && price > 0) {
         if (liveWeeklyDz) {
           const d = (price - liveWeeklyDz.high) / atr14;
-          const inZone = price >= liveWeeklyDz.low - 0.25 * atr14 && d <= 1.0;
-          if (inZone) supportCandidates.push({ label: 'Wk DZ', distAtr: d, priority: 1, detail: `Weekly DZ $${liveWeeklyDz.low.toFixed(2)}-$${liveWeeklyDz.high.toFixed(2)} (${liveWeeklyDz.date})` });
+          supportCandidates.push({
+            label: 'Wk DZ', distAtr: d, priority: 1,
+            low: liveWeeklyDz.low, high: liveWeeklyDz.high, highVolDep: liveWeeklyDz.highVolDep,
+            detail: `Weekly DZ $${liveWeeklyDz.low.toFixed(2)}-$${liveWeeklyDz.high.toFixed(2)} (${liveWeeklyDz.date}, RVOL ${liveWeeklyDz.depRvol}x)`
+          });
         }
         if (liveDailyDz) {
           const d = (price - liveDailyDz.high) / atr14;
-          const inZone = price >= liveDailyDz.low - 0.25 * atr14 && d <= 1.0;
-          if (inZone) supportCandidates.push({ label: 'Day DZ', distAtr: d, priority: 2, detail: `Daily DZ $${liveDailyDz.low.toFixed(2)}-$${liveDailyDz.high.toFixed(2)} (${liveDailyDz.date})` });
+          supportCandidates.push({
+            label: 'Day DZ', distAtr: d, priority: 2,
+            low: liveDailyDz.low, high: liveDailyDz.high, highVolDep: liveDailyDz.highVolDep,
+            detail: `Daily DZ $${liveDailyDz.low.toFixed(2)}-$${liveDailyDz.high.toFixed(2)} (${liveDailyDz.date}, RVOL ${liveDailyDz.depRvol}x)`
+          });
         }
-        if (ohlcv.trendSupport) {
-          supportCandidates.push({ label: 'Trendline', distAtr: ohlcv.trendSupport.distAtr, priority: 3, detail: `Rising Swing Lows (${ohlcv.trendSupport.date}) ~$${ohlcv.trendSupport.level.toFixed(2)}` });
+        if (ohlcv.trendSupport && wkTrend !== 'DOWN') {
+          supportCandidates.push({
+            label: 'Trendline', distAtr: ohlcv.trendSupport.distAtr, priority: 3,
+            low: ohlcv.trendSupport.level, high: ohlcv.trendSupport.level, highVolDep: true,
+            detail: `3-Touch Trendline (${ohlcv.trendSupport.date}) ~$${ohlcv.trendSupport.level.toFixed(2)}`
+          });
         }
-        if (erData.ma50 > 0) {
+        if (erData.ma50 && erData.ma50 > 0) {
           const d = (price - erData.ma50) / atr14;
-          if (d >= -0.5 && d <= 1.0) supportCandidates.push({ label: 'MA50', distAtr: d, priority: 4, detail: `MA50 $${erData.ma50.toFixed(2)}` });
+          if (d >= -0.25 && d <= 1.0) {
+            supportCandidates.push({ label: 'MA50', distAtr: d, priority: 4, low: erData.ma50, high: erData.ma50, highVolDep: true, detail: `MA50 $${erData.ma50.toFixed(2)}` });
+          }
         }
-        if (erData.ma200 > 0) {
+        if (erData.ma200 && erData.ma200 > 0) {
           const d = (price - erData.ma200) / atr14;
-          if (d >= -0.5 && d <= 1.0) supportCandidates.push({ label: 'MA200', distAtr: d, priority: 5, detail: `MA200 $${erData.ma200.toFixed(2)}` });
+          if (d >= -0.25 && d <= 1.0) {
+            supportCandidates.push({ label: 'MA200', distAtr: d, priority: 5, low: erData.ma200, high: erData.ma200, highVolDep: true, detail: `MA200 $${erData.ma200.toFixed(2)}` });
+          }
         }
       }
 
       supportCandidates.sort((a, b) => a.priority - b.priority || Math.abs(a.distAtr) - Math.abs(b.distAtr));
       const bestSupport = supportCandidates[0] || null;
-      const onSupport = !!bestSupport;
+      const onTightSupport = bestSupport !== null && bestSupport.distAtr >= -0.25 && bestSupport.distAtr <= 0.50;
+      const onWatchSupport = bestSupport !== null && bestSupport.distAtr > 0.50 && bestSupport.distAtr <= 1.00;
+      const distAtr = bestSupport ? bestSupport.distAtr : null; // NEVER fallback when Support === "-"
+      const stopPx = (bestSupport && atr14 > 0) ? Math.max(0.01, bestSupport.low - 0.5 * atr14) : null;
 
-      // Nearest distance even if not currently on support
-      let fallbackDistAtr = 999;
-      if (ohlcv && atr14 > 0 && price > 0) {
-        const dists = [];
-        if (liveWeeklyDz) dists.push((price - liveWeeklyDz.high) / atr14);
-        if (liveDailyDz) dists.push((price - liveDailyDz.high) / atr14);
-        if (erData.ma50 > 0) dists.push((price - erData.ma50) / atr14);
-        if (erData.ma200 > 0) dists.push((price - erData.ma200) / atr14);
-        if (dists.length) {
-          dists.sort((a, b) => Math.abs(a) - Math.abs(b));
-          fallbackDistAtr = dists[0];
-        }
-      }
+      // PEAD Check (1..5 trading days post-ER)
+      const pm = ohlcv ? ohlcv.peadMetrics : null;
+      const peadGapHold = pm && pm.daysSinceEr >= 1 && pm.daysSinceEr <= 5 &&
+        pm.gapMovePct >= 4.0 && pm.erRelVol >= 2.0 &&
+        price >= pm.erGapLow && atr14 > 0 && ((price - pm.erGapLow) / atr14) <= 0.75;
 
-      // Black-Scholes ATM Put % estimates using Unusual Whales IV
-      const sigma = (erData.ivPct || 35) / 100;
-      const dte1 = dte !== null && dte >= 0 ? dte + 5 : 30;
-      const bsPut1 = 0.3989 * sigma * Math.sqrt(dte1 / 365) * 100;
-      const estPut1Pct = (dte !== null && dte >= 0 && dte <= 45 && sc > 0)
-        ? Math.max(sc * 0.5, bsPut1)
-        : bsPut1;
-      const dte2 = (dte !== null && dte >= 0 ? dte : 30) + 105;
-      const estPut2Pct = 0.3989 * sigma * Math.sqrt(dte2 / 365) * 100;
-
-      // Peer Sympathy check (Peer DTE 0..5 while Own DTE >= 21)
+      // PEER-WATCH & PEER-REACT (Strict same industry_type + OLS residual >= 0.45 + >= 3/4 sympathy)
       const peers = peerCorrMap.get(ticker) || [];
-      let bestPeer = null;
-      if (dte !== null && dte >= 21) {
+      let peerWatch = null;
+      let peerReact = null;
+      if (dte !== null && dte >= 21 && erData.industry && erData.industry.trim() !== '') {
         for (const p of peers) {
           const peerItem = tickerDataMap.get(p.ticker);
           if (!peerItem) continue;
-          const peerDte = calcDte(peerItem.erData.er_date);
-          if (peerDte !== null && peerDte >= 0 && peerDte <= 5) {
-            bestPeer = {
-              ticker: p.ticker,
-              r: p.r,
-              dte: peerDte,
-              erDate: peerItem.erData.er_date,
-              straddle: peerItem.erData.straddle
-            };
-            break;
+          const pDte = calcDte(peerItem.erData.er_date);
+          if (!peerWatch && pDte !== null && pDte >= 0 && pDte <= 5) {
+            peerWatch = { ticker: p.ticker, r_resid: p.r_resid, dte: pDte, erDate: peerItem.erData.er_date, symp: `${p.sympHits}/${p.sympTotal}` };
+          }
+          // PEER-REACT: 0..2 trading days after peer reported >= |4%| move, laggard confirms direction
+          const pLast = peerItem.erData.lastCompletedSummary;
+          if (!peerReact && pLast && pLast.report_date && pLast.post_1d !== null && Math.abs(pLast.post_1d) >= 0.04) {
+            const pIsPm = pLast.report_time === 'premarket' || pLast.report_time === 'bmo';
+            const tdSincePeer = calcTradingDaysBetween(pLast.report_date, new Date()) - (pIsPm ? 0 : 1);
+            if (tdSincePeer >= 0 && tdSincePeer <= 2 && ohlcv && ohlcv.closeByDate) {
+              const pMovePct = pLast.post_1d * 100;
+              const aDates = Object.keys(ohlcv.closeByDate).sort();
+              const baseIdx = pIsPm
+                ? aDates.findIndex(dt => dt >= pLast.report_date) - 1
+                : aDates.findIndex(dt => dt > pLast.report_date) - 1;
+              if (baseIdx >= 0) {
+                const baseClose = ohlcv.closeByDate[aDates[baseIdx]];
+                const ownMovePct = ((price - baseClose) / baseClose) * 100;
+                const sameDir = (pMovePct >= 4.0 && ownMovePct > 0.25 && ownMovePct < pMovePct * 0.75) ||
+                                (pMovePct <= -4.0 && ownMovePct < -0.25 && ownMovePct > pMovePct * 0.75);
+                if (sameDir) {
+                  peerReact = {
+                    ticker: p.ticker,
+                    r_resid: p.r_resid,
+                    tdSincePeer,
+                    peerMovePct: pMovePct,
+                    ownMovePct,
+                    direction: pMovePct >= 4.0 ? 'BULL_SYMPATHY' : 'BEAR_SYMPATHY',
+                    symp: `${p.sympHits}/${p.sympTotal}`
+                  };
+                }
+              }
+            }
           }
         }
       }
 
-      // Strategy Matching
+      // Mirror Short candidate (Regime RED off Supply Zone when WkTrend === 'DOWN')
+      const pickLiveSupply = (zones, holdDays) => {
+        if (!zones || !zones.length || !price || !atrPct) return null;
+        const maxReachPct = 2.5 * atrPct * Math.sqrt(Math.max(5, holdDays) / 2);
+        const valid = zones
+          .filter(z => z.high >= price && z.low >= price * 0.99 && ((z.low - price) / price) * 100 <= maxReachPct)
+          .sort((a, b) => a.low - b.low);
+        return valid[0] || null;
+      };
+
       const avgVol = erData.avg30_volume || (ohlcv ? ohlcv.avgVol30 : 0);
-      const isLiquid = avgVol >= 1000000;
-      const wkTrend = ohlcv ? ohlcv.wkTrend : 'FLAT';
-      const trendOk = wkTrend !== 'DOWN';
-      const rsi14 = ohlcv ? ohlcv.rsi14 : null;
-      const ivMinusRv = (erData.ivPct > 0 && erData.rvPct > 0) ? (erData.ivPct - erData.rvPct) : null;
-
-      const isPreErTiming = dte !== null && dte >= 5 && dte <= 30;
-      const isCrossErTiming = dte !== null && dte >= 1 && dte <= 21;
-      const isPeerTiming = !!bestPeer;
-
-      const preErReady = isPreErTiming && onSupport && trendOk && isLiquid;
-      const crossErReady = isCrossErTiming && onSupport && isLiquid;
-      const peerReady = isPeerTiming && onSupport && isLiquid;
-
-      // Active put cost depends on mode/strategy
-      const useCrossPut = (currentMode === 'CROSS_ER') || (currentMode !== 'PRE_ER' && !preErReady && !peerReady && crossErReady);
-      const activePutPct = useCrossPut ? estPut2Pct : estPut1Pct;
-
-      // Risk-Capped & Cash-Capped Position Sizing (informational only; never hides expensive puts)
-      const maxRiskDollarsAllowed = accountSize * (maxRiskPct / 100);
-      const maxLossPer100 = price * (activePutPct / 100) * 100;
-      const riskLots = maxLossPer100 > 0 ? Math.floor(maxRiskDollarsAllowed / maxLossPer100) : 0;
-      const buyingPower = accountSize * (useMargin ? 2 : 1);
-      const costPer100 = price * 100 * (1 + activePutPct / 100);
-      const capLots = costPer100 > 0 ? Math.floor(buyingPower / costPer100) : 0;
-      const lots = Math.min(riskLots, capLots);
-      const capitalReq = lots * costPer100;
-      const maxRiskDollars = lots * maxLossPer100;
-      const riskSizedOk = lots >= 1;
-
-      // Supply zones (Daily & Weekly) & Reward:Risk evaluated dynamically against live price
-      const liveDailySzList = (ohlcv && ohlcv.dailySzs && price > 0)
-        ? ohlcv.dailySzs.filter(z => z.high >= price && z.low >= price * 0.99).sort((a, b) => a.low - b.low)
-        : [];
-      const liveWeeklySzList = (ohlcv && ohlcv.weeklySzs && price > 0)
-        ? ohlcv.weeklySzs.filter(z => z.high >= price && z.low >= price * 0.99).sort((a, b) => a.low - b.low)
-        : [];
-      const nearestDailySupply = liveDailySzList[0] || null;
-      const nearestWeeklySupply = liveWeeklySzList[0] || null;
-      const nearestSupply = [...liveDailySzList, ...liveWeeklySzList].sort((a, b) => a.low - b.low)[0] || null;
-
-      const supplyPct = (nearestSupply && price > 0)
-        ? Math.max(0, ((nearestSupply.low - price) / price) * 100)
+      const isLiquid = avgVol >= 1000000 && price >= 15;
+      const impOverAvg4Q = (erData.straddlePct && erData.avg4Q && erData.avg4Q > 0)
+        ? erData.straddlePct / erData.avg4Q
         : null;
-      const rrRatio = (supplyPct !== null && activePutPct > 0) ? (supplyPct / activePutPct) : null;
-      const supplyLabel = nearestSupply
-        ? `${nearestSupply.tf || 'Day'} SZ $${nearestSupply.low.toFixed(1)}`
-        : '-';
-      const supplyDetailsParts = [];
-      if (nearestDailySupply && price > 0) {
-        const dPct = ((nearestDailySupply.low - price) / price) * 100;
-        supplyDetailsParts.push(`Daily SZ: $${nearestDailySupply.low.toFixed(2)}-$${nearestDailySupply.high.toFixed(2)} (${dPct >= 0 ? '+' : ''}${dPct.toFixed(1)}%, ${nearestDailySupply.date})`);
-      }
-      if (nearestWeeklySupply && price > 0) {
-        const wPct = ((nearestWeeklySupply.low - price) / price) * 100;
-        supplyDetailsParts.push(`Weekly SZ: $${nearestWeeklySupply.low.toFixed(2)}-$${nearestWeeklySupply.high.toFixed(2)} (${wPct >= 0 ? '+' : ''}${wPct.toFixed(1)}%, ${nearestWeeklySupply.date})`);
-      }
-      const supplyDetail = supplyDetailsParts.length > 0 ? supplyDetailsParts.join(' | ') : 'No overhead Daily/Weekly supply zone detected';
+      const rvExEr = ohlcv ? ohlcv.rvExEr : null;
+      const ivMinusRvExEr = (erData.ivPct !== null && rvExEr !== null) ? (erData.ivPct - rvExEr) : null;
 
-      // Ex-Dividend risk warning before target window
-      const exDivDte = calcDte(erData.next_dividend_date);
-      const targetWindowDays = useCrossPut ? dte2 : dte1;
-      const hasExDivWarning = exDivDte !== null && exDivDte >= 0 && exDivDte <= targetWindowDays;
+      // Timing checks
+      const isPreErWindow = dte !== null && dte >= 10 && dte <= 21;
+      const isCrossErWindow = dte !== null && dte >= 1 && dte <= 14;
+      const regimeOkForLong = benchmarkState.regime !== 'RED' && (benchmarkState.regime !== 'YELLOW' || wkTrend === 'UP');
 
-      // Conviction Score (0-100)
+      // Determine setup eligibility (with non-overlapping precedence & hard gates evaluated below)
+      let candidateSetup = 'NONE';
+      let expectedHoldDays = 15;
+      if (quarReasons.length > 0) {
+        candidateSetup = 'QUARANTINE';
+      } else if (peadGapHold && (erData.ivRank !== null && erData.ivRank <= 25 || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0)) && regimeOkForLong) {
+        candidateSetup = 'PEAD';
+        expectedHoldDays = 20;
+      } else if (peerReact && (peerReact.direction === 'BEAR_SYMPATHY' || regimeOkForLong)) {
+        candidateSetup = 'PEER-REACT';
+        expectedHoldDays = 5;
+      } else if (isCrossErWindow && impOverAvg4Q !== null && impOverAvg4Q <= 1.15 && regimeOkForLong) {
+        candidateSetup = 'CROSS-ER';
+        expectedHoldDays = 14;
+      } else if (isPreErWindow && wkTrend !== 'DOWN' && !unconfirmedNearEr && regimeOkForLong) {
+        candidateSetup = 'PRE-ER';
+        expectedHoldDays = Math.max(5, dte - 2);
+      }
+
+      // Reachable Overhead Supply Zone
+      const liveDailySz = ohlcv ? pickLiveSupply(ohlcv.dailySzs, expectedHoldDays) : null;
+      const liveWeeklySz = ohlcv ? pickLiveSupply(ohlcv.weeklySzs, expectedHoldDays) : null;
+      const bestSupply = [liveDailySz, liveWeeklySz].filter(Boolean).sort((a, b) => a.low - b.low)[0] || null;
+      const supplyPct = (bestSupply && price > 0) ? Math.max(0, ((bestSupply.low - price) / price) * 100) : null;
+      const supplyLabel = bestSupply ? `${bestSupply.tf} SZ $${bestSupply.low.toFixed(1)}` : '-';
+
+      // Deterministic Monthly Expiry & Discrete OCC Strikes (Phase 1.3)
+      const today = new Date();
+      let exactExpObj = null;
+      let nER = 1;
+      if (candidateSetup === 'PEAD') {
+        exactExpObj = nextThirdFriday(addCalendarDays(today, 45), 0);
+        nER = 0;
+      } else if (candidateSetup === 'CROSS-ER' && erData.er_date !== 'N/A') {
+        exactExpObj = nextThirdFriday(addCalendarDays(erData.er_date, 95), 0);
+        nER = 2;
+      } else if (erData.er_date !== 'N/A') {
+        exactExpObj = nextThirdFriday(erData.er_date, 2);
+        nER = 1;
+      } else {
+        exactExpObj = nextThirdFriday(addCalendarDays(today, 30), 0);
+        nER = 0;
+      }
+      const T = exactExpObj ? Math.max(exactExpObj.dte, 1) / 365 : 30 / 365;
+      const exactExp = exactExpObj ? exactExpObj.dateStr : '-';
+
+      // Dubinsky-Johannes Effective Volatility (Phase 1.4)
+      const sigmaJump = erData.straddlePct ? (erData.straddlePct / 100) / 0.7979 : 0;
+      const baseDiffPct = rvExEr || erData.rvPct || erData.ivPct || 25;
+      const varDiff = Math.max(0.01, Math.pow(baseDiffPct / 100, 2));
+      const varJump = Math.pow(sigmaJump, 2);
+      const sigmaEff = Math.sqrt(varDiff + (nER * varJump) / T);
+      const qYield = erData.divYield || 0;
+
+      // Strikes & Pricing by Structure Mode
+      const isBearSympathy = candidateSetup === 'PEER-REACT' && peerReact && peerReact.direction === 'BEAR_SYMPATHY';
+      let strikePair = '-';
+      let optCostPct = 0;
+      let trueMaxRiskPerShare = 0;
+      let capitalPerLot = 0;
+      let netRR = null;
+      let noCallSell = false;
+      let cashFreedPerLot = 0;
+
+      const kLongFloor = snapOccStrike(price, 'FLOOR');
+      const kLongCeil = snapOccStrike(price, 'CEIL');
+      const kShortCall = (bestSupply && bestSupply.low > price) ? snapOccStrike(bestSupply.low, 'FLOOR') : null;
+
+      // Ex-Dividend Early Assignment Guard (Phase 1.4)
+      const exDivDte = calcDte(erData.exDivDate);
+      const exDivBeforeExp = exDivDte !== null && exactExpObj && exDivDte >= 0 && exDivDte <= exactExpObj.dte;
+      if (exDivBeforeExp && kShortCall) {
+        const putExtrinsicAtShort = bsOptionPrice(false, price, kShortCall, Math.max(1 / 365, (exactExpObj.dte - exDivDte) / 365), RISK_FREE_RATE, qYield, sigmaEff);
+        if (erData.divAmt === null || erData.divAmt >= 0.75 * putExtrinsicAtShort) {
+          noCallSell = true;
+        }
+      }
+
+      if (isBearSympathy) {
+        // Bearish Put Debit Spread on negative peer crash
+        const kPutLong = kLongCeil;
+        const kPutShort = snapOccStrike(price * 0.92, 'FLOOR');
+        const pLong = bsOptionPrice(false, price, kPutLong, T, RISK_FREE_RATE, qYield, sigmaEff);
+        const pShort = (kPutShort < kPutLong) ? bsOptionPrice(false, price, kPutShort, T, RISK_FREE_RATE, qYield, sigmaEff) : 0;
+        const netDeb = Math.max(0.05, pLong - pShort);
+        strikePair = (kPutShort < kPutLong) ? `P ${kPutLong}/${kPutShort}` : `P ${kPutLong}`;
+        optCostPct = (netDeb / price) * 100;
+        trueMaxRiskPerShare = netDeb;
+        capitalPerLot = 100 * netDeb;
+        const maxReward = (kPutShort < kPutLong) ? Math.max(0, (kPutLong - kPutShort) - netDeb) : Math.max(0, price * 0.08 - netDeb);
+        netRR = maxReward / netDeb;
+      } else if (structureMode === 'CALL_CDS') {
+        const kCallLong = kLongFloor;
+        const callLongPx = bsOptionPrice(true, price, kCallLong, T, RISK_FREE_RATE, qYield, sigmaEff);
+        const validShort = kShortCall && kShortCall > kCallLong && !noCallSell;
+        const shortCallPx = validShort ? bsOptionPrice(true, price, kShortCall, T, RISK_FREE_RATE, qYield, sigmaEff) : 0;
+        const netDebit = Math.max(0.05, callLongPx - shortCallPx);
+        strikePair = validShort ? `C ${kCallLong}/${kShortCall}` : `C ${kCallLong}`;
+        optCostPct = (netDebit / price) * 100;
+        trueMaxRiskPerShare = netDebit;
+        capitalPerLot = 100 * netDebit;
+        cashFreedPerLot = Math.max(0, 100 * price - capitalPerLot);
+        if (bestSupply) {
+          const targetPx = validShort ? kShortCall : bestSupply.low;
+          const grossGain = Math.max(0, targetPx - kCallLong);
+          netRR = (grossGain - netDebit) / netDebit;
+        }
+      } else {
+        // Married Put / Collar
+        const kPut = (putStrikePref === 'OTM') ? kLongFloor : kLongCeil;
+        const putPx = bsOptionPrice(false, price, kPut, T, RISK_FREE_RATE, qYield, sigmaEff);
+        const validShort = kShortCall && kShortCall > price && !noCallSell;
+        const shortCallPx = validShort ? bsOptionPrice(true, price, kShortCall, T, RISK_FREE_RATE, qYield, sigmaEff) : 0;
+        const netOptCost = Math.max(0.01, putPx - shortCallPx);
+        strikePair = validShort ? `S+${kPut}P/${kShortCall}C` : `S+${kPut}P`;
+        optCostPct = (netOptCost / price) * 100;
+        trueMaxRiskPerShare = Math.max(0.01, Math.max(0, price - kPut) + netOptCost - Math.max(0, kPut - price));
+        capitalPerLot = 100 * (price + netOptCost);
+        if (supplyPct !== null && optCostPct > 0) {
+          const alpha = (candidateSetup === 'PRE-ER' && alphaResidual && !validShort) ? 0.35 : 0;
+          if (validShort) {
+            netRR = (supplyPct - optCostPct) / ((trueMaxRiskPerShare / price) * 100);
+          } else {
+            netRR = (supplyPct - (1 - alpha) * optCostPct) / ((trueMaxRiskPerShare / price) * 100);
+          }
+        }
+      }
+
+      // Risk-Capped Position Sizing (Phase 1.3 + Adjustment #2)
+      const isEventJumpSetup = candidateSetup === 'CROSS-ER' || candidateSetup === 'PEER-REACT';
+      const effectiveRiskPct = Math.min(maxRiskPct, isEventJumpSetup ? 1.0 : maxRiskPct) * benchmarkState.multiplier;
+      const maxRiskBudget = accountSize * (effectiveRiskPct / 100);
+      const maxRiskPerLot = 100 * trueMaxRiskPerShare;
+      const rawRiskLots = maxRiskPerLot > 0 ? Math.floor(maxRiskBudget / maxRiskPerLot) : 0;
+      const buyingPower = accountSize * (useMargin ? 2 : 1);
+      const capLots = capitalPerLot > 0 ? Math.floor(buyingPower / capitalPerLot) : 0;
+      const lots = (structureMode === 'CALL_CDS' || isBearSympathy)
+        ? Math.min(20, rawRiskLots, capLots)
+        : Math.min(rawRiskLots, capLots);
+      const capitalReq = lots * capitalPerLot;
+      const capitalPct = accountSize > 0 ? (capitalReq / accountSize) * 100 : 0;
+      const maxRiskDollars = lots * maxRiskPerLot;
+
+      // Hard Pass/Fail Gates for Ready (Phase 1.2 + Adjustment #2)
+      const supportForReady = (candidateSetup === 'PEAD') ? peadGapHold : onTightSupport;
+      const lotsGate = (structureMode === 'CALL_CDS' || isBearSympathy)
+        ? (lots >= 1 && lots <= 20)
+        : (lots >= 1 && lots <= 20 && capitalPct <= 25);
+      const netRRGate = netRR !== null && netRR >= 1.5;
+
+      const passesReadyGates = quarReasons.length === 0 &&
+        candidateSetup !== 'NONE' &&
+        isLiquid &&
+        supportForReady &&
+        lotsGate &&
+        netRRGate;
+
+      // Portfolio Heat Sector Check
+      const heat = computeSectorHeatStats();
+      const sectorTradesCount = heat.sectorCounts.get(erData.sector || 'Unknown') || 0;
+      const sectorRiskAmt = heat.sectorRisk.get(erData.sector || 'Unknown') || 0;
+      const sectorFull = sectorTradesCount >= 2 || (accountSize > 0 && (sectorRiskAmt / accountSize) * 100 >= 2.5);
+
+      // Per-Setup 0-100 Scorecards (Phase 3.1)
       let score = 0;
-      if (bestSupport) {
-        if (bestSupport.label === 'Wk DZ') score += 25;
-        else if (bestSupport.label === 'Day DZ') score += 20;
-        else score += 14;
-      } else if (Math.abs(fallbackDistAtr) <= 1.5) {
-        score += 6;
+      const supportPts = (wWk, wDay, wOther) => {
+        if (!bestSupport) return 0;
+        const mult = bestSupport.highVolDep ? 1.0 : 0.65;
+        if (bestSupport.label === 'Wk DZ') return Math.round(wWk * mult);
+        if (bestSupport.label === 'Day DZ') return Math.round(wDay * mult);
+        return wOther;
+      };
+      const trendPts = wkTrend === 'UP' ? 15 : wkTrend === 'FLAT' ? 6 : 0;
+      const volEdgePts = (maxPts) => {
+        if ((erData.ivRank !== null && erData.ivRank <= 35) || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0)) return maxPts;
+        if (erData.ivRank !== null && erData.ivRank <= 55) return Math.round(maxPts * 0.5);
+        return 0;
+      };
+      const rrPts = netRR === null ? 0 : netRR >= 2.5 ? 15 : netRR >= 1.8 ? 10 : netRR >= 1.5 ? 6 : 0;
+
+      const activeScoringType = candidateSetup !== 'NONE' && candidateSetup !== 'QUARANTINE'
+        ? candidateSetup
+        : (isCrossErWindow ? 'CROSS-ER' : 'PRE-ER');
+
+      if (activeScoringType === 'PRE-ER') {
+        score += supportPts(20, 16, 10);
+        score += trendPts;
+        score += volEdgePts(20);
+        if (impOverAvg4Q !== null) score += impOverAvg4Q <= 1.0 ? 10 : impOverAvg4Q <= 1.25 ? 5 : 0;
+        score += rrPts;
+        if (erData.preEr2wShrunkWin !== null && erData.preEr2wShrunkWin >= 66.7 && erData.preEr2wMedian >= 1.5) score += 10;
+        if (dte !== null && dte >= 12 && dte <= 18) score += 10;
+        else if (isPreErWindow) score += 5;
+      } else if (activeScoringType === 'CROSS-ER') {
+        score += supportPts(15, 12, 8);
+        score += trendPts;
+        score += volEdgePts(10);
+        if (impOverAvg4Q !== null) score += impOverAvg4Q <= 1.0 ? 25 : impOverAvg4Q <= 1.15 ? 15 : 0;
+        score += rrPts;
+        if (erData.post5dWinRate !== null && erData.post5dWinRate >= 60 && erData.beatRate >= 65) score += 15;
+        else if (erData.post5dWinRate !== null && erData.post5dWinRate >= 50) score += 8;
+        if (dte !== null && dte >= 2 && dte <= 7) score += 5;
+      } else if (activeScoringType === 'PEER-REACT') {
+        score += supportPts(20, 16, 10);
+        score += trendPts;
+        score += volEdgePts(15);
+        if (impOverAvg4Q !== null && impOverAvg4Q <= 1.15) score += 10;
+        score += rrPts;
+        if (peerReact) {
+          score += peerReact.r_resid >= 0.65 ? 20 : 12;
+          if (peerReact.tdSincePeer <= 1) score += 5;
+        }
+      } else if (activeScoringType === 'PEAD') {
+        score += peadGapHold ? 20 : supportPts(20, 16, 10);
+        score += trendPts;
+        if ((erData.ivRank !== null && erData.ivRank <= 25) || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0)) score += 25;
+        if (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.5) score += 20;
+        else if (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.0) score += 12;
+        score += rrPts;
+        if (pm && pm.daysSinceEr >= 1 && pm.daysSinceEr <= 3) score += 5;
       }
-      if (wkTrend === 'UP') score += 15;
-      else if (wkTrend === 'FLAT') score += 6;
-      if (erData.iv_rank <= 35 || (ivMinusRv !== null && ivMinusRv <= 0)) score += 15;
-      else if (erData.iv_rank <= 55) score += 8;
-      if (rrRatio !== null && rrRatio >= 2.5) score += 15;
-      else if (rrRatio !== null && rrRatio >= 1.5) score += 8;
-      if (erData.preEr2wWin !== null && erData.preEr2wWin >= 62) score += 10;
-      if (isPreErTiming || isCrossErTiming || isPeerTiming) score += 10;
-      if (isLiquid) score += 5;
-      if (riskSizedOk) score += 5;
+
+      // Universal Penalties
+      const rsi14 = ohlcv ? ohlcv.rsi14 : null;
       if (rsi14 !== null && rsi14 > 68) score -= 12;
-      if (hasExDivWarning) score -= 5;
+      if (distAtr !== null && distAtr > 0.50) score -= 6;
+      if (activeScoringType === 'CROSS-ER' && erData.max8QDropPct > 18) score -= 15;
+      if (unconfirmedNearEr || (dte !== null && dte <= 30 && !erData.straddlePct)) score -= 8;
+      if (sectorTradesCount >= 2) score -= 10;
       score = Math.max(0, Math.min(100, Math.round(score)));
 
-      // Setup classification (never filtered out by put expense / Lots=0)
-      const isWatch = !preErReady && !peerReady && !crossErReady &&
-        (isPreErTiming || isCrossErTiming || isPeerTiming) &&
-        (onSupport || Math.abs(fallbackDistAtr) <= 1.5);
-
+      // Final Setup Classification
       let setupMode = 'NONE';
-      if (preErReady) setupMode = 'PRE-ER';
-      else if (peerReady) setupMode = 'PEER';
-      else if (crossErReady) setupMode = 'CROSS-ER';
-      else if (isWatch) setupMode = 'WATCH';
-      else if (score > 70) setupMode = 'SCORE70+';
+      let isWatch = false;
+      if (quarReasons.length > 0) {
+        setupMode = 'QUARANTINE';
+      } else if (passesReadyGates) {
+        setupMode = candidateSetup;
+      } else if (
+        bestSupport !== null && // Strict: NO WATCH when Support === "-"
+        (isPreErWindow || isCrossErWindow || !!peerWatch || !!peerReact || peadGapHold) &&
+        (onTightSupport || onWatchSupport)
+      ) {
+        setupMode = 'WATCH';
+        isWatch = true;
+      } else if (score > 70 && bestSupport !== null) {
+        setupMode = 'SCORE70+';
+      }
 
-      const t1 = item.t1;
-      const t1Upside = (t1 && typeof t1 === 'object' && t1.price && price > 0)
-        ? ((parseFloat(t1.price) - price) / price) * 100
+      const hardExitDateObj = (erData.er_date !== 'N/A' && (setupMode === 'PRE-ER' || isPreErWindow))
+        ? subtractTradingDays(erData.er_date, 2)
         : null;
+      const hardExitDate = hardExitDateObj ? formatLocalDate(hardExitDateObj) : '-';
+
+      const mirrorShortOk = benchmarkState.regime === 'RED' && wkTrend === 'DOWN' && bestSupply !== null;
+      const isReadyExecutable = ['PRE-ER', 'CROSS-ER', 'PEER-REACT', 'PEAD'].includes(setupMode);
+
+      const brokerChecks = ['TermSlope: N/A', 'OptOI: N/A', 'BidAsk%: N/A'];
+      if (exDivBeforeExp && erData.divAmt === null) brokerChecks.push('ExDivAmt: N/A');
 
       return {
         ticker,
         erData,
         ohlcv,
-        price,
+        setupMode,
+        isReadyExecutable,
+        isWatch,
+        isPeerWatch: !!peerWatch,
+        isBearSympathy,
+        mirrorShortOk,
+        quarReasons,
+        unconfirmedNearEr,
+        noCallSell,
+        score,
         er_date: erData.er_date,
         dte,
         report_time: erData.report_time,
-        p_ratio,
-        straddle: parseFloat(erData.straddle) || 0,
-        avgHistoricMove: erData.avgHistoricMove || 0,
-        preEr2wWin: erData.preEr2wWin,
-        preEr2wAvg: erData.preEr2wAvg,
+        confirmedEr: erData.confirmedEr,
+        price,
+        supportLabel: bestSupport ? bestSupport.label : '-',
+        supportDetail: bestSupport ? bestSupport.detail : 'No support within [-0.25, +1.0] ATR14',
+        distAtr,
+        wkTrend,
+        exactExp,
+        strikePair,
+        optCostPct,
+        lots,
+        capitalReq,
+        capitalPct,
+        cashFreed: lots * cashFreedPerLot,
+        maxRiskDollars,
+        effectiveRiskPct,
+        supplyLabel,
+        supplyPct,
+        netRR,
+        impOverAvg4Q,
+        straddlePct: erData.straddlePct,
+        avg4Q: erData.avg4Q,
         ivPct: erData.ivPct,
-        ivMinusRv,
-        iv_rank: erData.iv_rank,
+        rvExEr,
+        ivMinusRvExEr,
+        iv_rank: erData.ivRank,
+        max8QDropPct: erData.max8QDropPct,
+        stopPx,
+        hardExitDate,
+        nextPeerText: peerReact
+          ? `${peerReact.ticker} (${peerReact.peerMovePct >= 0 ? '+' : ''}${peerReact.peerMovePct.toFixed(1)}%, r=${peerReact.r_resid})`
+          : peerWatch
+            ? `${peerWatch.ticker} (${peerWatch.dte}d, r=${peerWatch.r_resid})`
+            : '-',
+        nextPeerDte: peerReact ? peerReact.tdSincePeer : (peerWatch ? peerWatch.dte : 999),
+        peerReact,
+        peerWatch,
+        brokerCheck: 'N/A — Check Broker',
+        brokerCheckDetail: brokerChecks.join(' | '),
+        sectorCapFlag: sectorFull ? `Sector Full (${sectorTradesCount})` : `${sectorTradesCount}/2`,
+        sectorFull,
+        t1Pct,
+        t1Price,
         rsi14,
         atr14,
         atrPct,
-        ma50Ratio,
-        ma200Ratio,
-        wkTrend,
-        onSupport,
-        supportLabel: bestSupport ? bestSupport.label : '-',
-        supportDetail: bestSupport ? bestSupport.detail : 'Outside 1 ATR support window',
-        supportDistAtr: bestSupport ? bestSupport.distAtr : fallbackDistAtr,
-        activePutPct,
-        estPut1Pct,
-        estPut2Pct,
-        lots,
-        maxLossPer100,
-        riskLots,
-        capLots,
-        capitalReq,
-        maxRiskDollars,
-        supplyLabel,
-        supplyPct,
-        supplyDetail,
-        rrRatio,
-        hasExDivWarning,
-        exDivDate: erData.next_dividend_date,
-        preErReady,
-        crossErReady,
-        peerReady,
-        isWatch,
-        riskSizedOk,
-        setupMode,
-        score,
-        t1,
-        t1Upside,
-        nextPeerText: bestPeer ? `${bestPeer.ticker} (${bestPeer.dte}d, r=${bestPeer.r.toFixed(2)})` : '-',
-        nextPeerDte: bestPeer ? bestPeer.dte : 999,
-        nextPeerObj: bestPeer,
-        industry: erData.industry || '-'
+        ma50Ratio: erData.ma50 && price > 0 ? ((price - erData.ma50) / erData.ma50) * 100 : null,
+        ma200Ratio: erData.ma200 && price > 0 ? ((price - erData.ma200) / erData.ma200) * 100 : null,
+        industry: erData.industry || '-',
+        sector: erData.sector || '-',
+        beta: erData.beta || 1.0,
+        post5dWinRate: erData.post5dWinRate,
+        post5dMedian: erData.post5dMedian,
+        preEr2wShrunkWin: erData.preEr2wShrunkWin,
+        preEr2wMedian: erData.preEr2wMedian,
+        exDivDate: erData.exDivDate,
+        divAmt: erData.divAmt
       };
     }
 
-    function computeDynamicPeers() {
-      const entries = [];
-      for (const [ticker, item] of tickerDataMap.entries()) {
-        const rets = item.ohlcv && item.ohlcv.returns90;
-        if (!rets || rets.length < 60) continue;
-        const map = new Map();
-        for (const x of rets) map.set(x.date, x.r);
-        entries.push({ ticker, map });
-      }
-      if (entries.length < 2) return;
-
-      // Use common recent date grid from the ticker with the widest date coverage
-      const refEntry = entries.reduce((best, cur) => (cur.map.size > best.map.size ? cur : best), entries[0]);
-      const refDates = Array.from(refEntry.map.keys()).slice(-90);
-      const D = refDates.length;
-      if (D < 50) return;
-
-      const normalized = entries.map(e => {
-        const arr = new Float64Array(D);
-        let sum = 0, count = 0;
-        for (let i = 0; i < D; i++) {
-          const v = e.map.get(refDates[i]);
-          if (v !== undefined) { arr[i] = v; sum += v; count++; }
-        }
-        if (count < 50) return null;
-        const mean = sum / D;
-        let normSq = 0;
-        for (let i = 0; i < D; i++) {
-          arr[i] -= mean;
-          normSq += arr[i] * arr[i];
-        }
-        const denom = Math.sqrt(normSq);
-        if (denom === 0) return null;
-        for (let i = 0; i < D; i++) arr[i] /= denom;
-        return { ticker: e.ticker, vec: arr };
-      }).filter(Boolean);
-
-      const resultObj = {};
-      for (let i = 0; i < normalized.length; i++) {
-        const a = normalized[i];
-        const top = [];
-        for (let j = 0; j < normalized.length; j++) {
-          if (i === j) continue;
-          const b = normalized[j];
-          let dot = 0;
-          for (let k = 0; k < D; k++) dot += a.vec[k] * b.vec[k];
-          if (dot >= 0.60) {
-            top.push({ ticker: b.ticker, r: parseFloat(dot.toFixed(3)) });
-          }
-        }
-        top.sort((x, y) => y.r - x.r);
-        const top5 = top.slice(0, 5);
-        peerCorrMap.set(a.ticker, top5);
-        resultObj[a.ticker] = top5;
-      }
-
-      setCache('Collar_peers_v1', { data: resultObj, fetchedAt: new Date().toISOString() });
-    }
-
     function recomputeAllRows() {
-      const rawItems = Array.from(tickerDataMap.values());
-      appData = rawItems.map(evaluateCollarMetrics);
+      appData = Array.from(tickerDataMap.values()).map(evaluateCollarMetrics);
       sortTable(currentSortColumn, currentSortDesc);
     }
 
@@ -1258,17 +2018,20 @@
       currentMode = mode;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      recomputeAllRows();
+      renderTableBody();
     }
 
     function matchesMode(row) {
       if (currentMode === 'ALL') return true;
-      if (currentMode === 'READY') return row.preErReady || row.crossErReady || row.peerReady || row.isWatch || row.score > 70;
-      if (currentMode === 'SCORE70') return row.score > 70;
-      if (currentMode === 'PRE_ER') return row.preErReady;
-      if (currentMode === 'CROSS_ER') return row.crossErReady;
-      if (currentMode === 'PEER') return row.peerReady;
+      if (currentMode === 'READY') return row.isReadyExecutable;
+      if (currentMode === 'PRE_ER') return row.setupMode === 'PRE-ER';
+      if (currentMode === 'CROSS_ER') return row.setupMode === 'CROSS-ER';
+      if (currentMode === 'PEER_REACT') return row.setupMode === 'PEER-REACT';
+      if (currentMode === 'PEAD') return row.setupMode === 'PEAD';
+      if (currentMode === 'PEER_WATCH') return row.isPeerWatch;
       if (currentMode === 'WATCH') return row.setupMode === 'WATCH';
+      if (currentMode === 'SCORE70') return row.score > 70 && row.setupMode !== 'QUARANTINE';
+      if (currentMode === 'QUARANTINE') return row.setupMode === 'QUARANTINE';
       return true;
     }
 
@@ -1279,132 +2042,136 @@
       const thead = document.querySelector('#earningsTable thead tr');
       if (thead) {
         Array.from(thead.children).forEach(th => {
-          let text = th.textContent.replace(/[🔼🔽]/g, '').trim();
-          if (th.dataset.sort === currentSortColumn) {
-            text += currentSortDesc ? ' 🔽' : ' 🔼';
-          }
-          th.textContent = text;
+          const text = th.textContent.replace(/[🔼🔽]/g, '').trim();
+          th.textContent = th.dataset.sort === currentSortColumn ? `${text} ${currentSortDesc ? '🔽' : '🔼'}` : text;
         });
       }
 
-      let html = '';
-      let readyCount = 0;
-      let shownCount = 0;
-
+      let readyCount = 0, watchCount = 0, peerWatchCount = 0, score70Count = 0, quarCount = 0;
       for (const r of appData) {
-        if (r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER' || r.setupMode === 'PEER' || r.score > 70) readyCount++;
-        if (!matchesMode(r)) continue;
+        if (r.isReadyExecutable) readyCount++;
+        if (r.setupMode === 'WATCH') watchCount++;
+        if (r.isPeerWatch) peerWatchCount++;
+        if (r.score > 70 && r.setupMode !== 'QUARANTINE') score70Count++;
+        if (r.setupMode === 'QUARANTINE') quarCount++;
+      }
 
+      const summaryEl = document.getElementById('summaryCounts');
+      if (summaryEl) {
+        summaryEl.textContent = `Ready (Executable): ${readyCount} | Watch: ${watchCount} | Peer Watch: ${peerWatchCount} | Score70+: ${score70Count} | Quarantined: ${quarCount}`;
+      }
+
+      let html = '';
+      for (const r of appData) {
+        if (!matchesMode(r)) continue;
         if (currentSearchQuery) {
           const hit = r.ticker.toLowerCase().includes(currentSearchQuery) ||
-            (r.industry && r.industry.toLowerCase().includes(currentSearchQuery)) ||
-            (r.supportLabel && r.supportLabel.toLowerCase().includes(currentSearchQuery)) ||
-            (r.supplyLabel && r.supplyLabel.toLowerCase().includes(currentSearchQuery)) ||
-            (r.nextPeerText && r.nextPeerText.toLowerCase().includes(currentSearchQuery)) ||
-            (r.setupMode && r.setupMode.toLowerCase().includes(currentSearchQuery));
+            r.setupMode.toLowerCase().includes(currentSearchQuery) ||
+            r.supportLabel.toLowerCase().includes(currentSearchQuery) ||
+            r.nextPeerText.toLowerCase().includes(currentSearchQuery) ||
+            r.industry.toLowerCase().includes(currentSearchQuery);
           if (!hit) continue;
         }
-        shownCount++;
 
         let rowClass = '';
-        if (r.setupMode === 'PEER') rowClass = 'highlight-peer';
-        else if ((r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER' || r.setupMode === 'SCORE70+') && r.score > 70) rowClass = 'highlight-ready-high';
-        else if (r.setupMode === 'PRE-ER' || r.setupMode === 'CROSS-ER') rowClass = 'highlight-ready';
+        if (r.setupMode === 'QUARANTINE') rowClass = 'highlight-quarantine';
+        else if (r.mirrorShortOk) rowClass = 'highlight-short';
+        else if (r.setupMode === 'PEER-REACT') rowClass = 'highlight-peer';
+        else if (r.setupMode === 'PEAD') rowClass = 'highlight-pead';
+        else if (r.isReadyExecutable && r.score >= 70) rowClass = 'highlight-ready-high';
+        else if (r.isReadyExecutable) rowClass = 'highlight-ready';
         else if (r.setupMode === 'WATCH') rowClass = 'highlight-watch';
 
         const badgeClass = r.setupMode === 'PRE-ER' ? 'badge-pre'
           : r.setupMode === 'CROSS-ER' ? 'badge-cross'
-          : r.setupMode === 'PEER' ? 'badge-peer'
-          : r.setupMode === 'SCORE70+' ? 'badge-high'
+          : r.setupMode === 'PEER-REACT' ? 'badge-peer'
+          : r.setupMode === 'PEAD' ? 'badge-pead'
           : r.setupMode === 'WATCH' ? 'badge-watch'
+          : r.setupMode === 'SCORE70+' ? 'badge-high'
+          : r.setupMode === 'QUARANTINE' ? 'badge-quar'
           : 'badge-none';
 
-        const exDivBadge = r.hasExDivWarning ? `<span class="badge badge-warn" title="Ex-Div ${escapeHtml(r.exDivDate)} before expiry">ExDiv</span>` : '';
-        const colorNum = (val, invert = false) => {
-          if (rowClass) return '';
-          if (val === null || val === undefined || isNaN(val)) return '';
-          const pos = invert ? val < 0 : val > 0;
-          const neg = invert ? val > 0 : val < 0;
-          return pos ? 'color:#16a34a;' : neg ? 'color:#dc2626;' : '';
-        };
+        const extraBadges = [];
+        if (r.isBearSympathy) extraBadges.push(`<span class="badge badge-short">BEAR_SYMPATHY</span>`);
+        else if (r.setupMode === 'PEER-REACT') extraBadges.push(`<span class="badge badge-pre">BULL_SYMPATHY</span>`);
+        if (r.mirrorShortOk) extraBadges.push(`<span class="badge badge-short">Mirror Short</span>`);
+        if (r.noCallSell) extraBadges.push(`<span class="badge badge-warn" title="ExDiv ${escapeHtml(r.exDivDate)}">NO-CALL-SELL</span>`);
+        if (r.unconfirmedNearEr) extraBadges.push(`<span class="badge badge-warn">Unconfirmed ER</span>`);
+        if (r.quarReasons.length) extraBadges.push(`<span class="badge badge-quar">${escapeHtml(r.quarReasons.join(', '))}</span>`);
+        if (r.capitalPct > 25 && structureMode === 'COLLAR_MP') extraBadges.push(`<span class="badge badge-warn">Use Call/CDS</span>`);
 
-        const dteStr = r.dte !== null ? r.dte : '-';
-        const distStr = r.supportDistAtr < 900 ? r.supportDistAtr.toFixed(2) : '-';
-        const putTitle = `Post-ER1 Put Est: ${r.estPut1Pct.toFixed(1)}% | Post-ER2 (~105d+) Put Est: ${r.estPut2Pct.toFixed(1)}%`;
-        const lotTitle = `Risk-capped: ${r.riskLots} lots | Cash/Margin-capped: ${r.capLots} lots | 1-Lot Put Risk: $${Math.round(r.maxLossPer100).toLocaleString()}`;
-        const pre2wStr = r.preEr2wWin !== null ? `${r.preEr2wWin}% (${r.preEr2wAvg >= 0 ? '+' : ''}${r.preEr2wAvg}%)` : '-';
-        const ivMinusRvStr = r.ivMinusRv !== null ? r.ivMinusRv.toFixed(1) : '-';
-        const t1Str = r.t1Upside !== null ? `${r.t1Upside >= 0 ? '+' : ''}${r.t1Upside.toFixed(1)}%` : '-';
-        const t1Title = (r.t1 && typeof r.t1 === 'object') ? `$${r.t1.price} (${r.t1.firm || ''} ${r.t1.date || ''})` : '';
+        const erDisplay = `${escapeHtml(r.er_date)} (${r.dte !== null ? r.dte + 'd' : '-'} | ${escapeHtml(r.report_time)} | ${r.confirmedEr ? '✓' : '?'})`;
+        const supDisplay = r.distAtr !== null ? `${escapeHtml(r.supportLabel)} (${r.distAtr.toFixed(2)})` : '-';
+        const capDisplay = `$${Math.round(r.capitalReq).toLocaleString()} (${r.capitalPct.toFixed(1)}%)`;
+        const supPctDisplay = r.supplyPct !== null ? `${escapeHtml(r.supplyLabel)} (+${r.supplyPct.toFixed(1)}%)` : '-';
+        const ivRvDisplay = `${r.ivPct !== null ? r.ivPct.toFixed(1) : '-'} / ${r.ivMinusRvExEr !== null ? (r.ivMinusRvExEr >= 0 ? '+' : '') + r.ivMinusRvExEr.toFixed(1) : '-'}`;
 
-        html += `<tr id="row-${escapeHtml(r.ticker)}" class="${rowClass}">
-          <td style="color:#000 !important;"><a href="https://unusualwhales.com/stock/${encodeURIComponent(r.ticker)}/options" target="_blank">${escapeHtml(r.ticker)}</a></td>
-          <td class="col-left"><span class="badge ${badgeClass}">${r.setupMode}</span>${exDivBadge}</td>
+        html += `<tr id="row-${escapeHtml(r.ticker)}" class="${rowClass}" onclick="toggleDetailRow('${escapeHtml(r.ticker)}')">
+          <td><a href="https://unusualwhales.com/stock/${encodeURIComponent(r.ticker)}/options" target="_blank" onclick="event.stopPropagation()">${escapeHtml(r.ticker)}</a></td>
+          <td class="col-left"><span class="badge ${badgeClass}">${r.setupMode}</span>${extraBadges.join('')}</td>
           <td><b>${r.score}</b></td>
-          <td>${escapeHtml(r.er_date || '-')}</td>
-          <td>${dteStr}</td>
-          <td class="col-group-divider">${escapeHtml(r.report_time)}</td>
-          <td><a href="https://finviz.com/quote.ashx?t=${encodeURIComponent(r.ticker)}" target="_blank">$${r.price ? r.price.toFixed(2) : '-'}</a></td>
-          <td class="col-left" title="${escapeHtml(r.supportDetail)}">${escapeHtml(r.supportLabel)}</td>
-          <td>${distStr}</td>
-          <td class="col-group-divider col-left" style="${r.wkTrend === 'UP' ? 'color:#16a34a;font-weight:600;' : r.wkTrend === 'DOWN' ? 'color:#dc2626;' : ''}">${r.wkTrend}</td>
-          <td title="${putTitle}">${r.activePutPct.toFixed(1)}%</td>
-          <td title="${escapeHtml(lotTitle)}" style="${r.lots === 0 ? 'color:#94a3b8;' : ''}"><b>${r.lots}</b> (${r.lots * 100})</td>
-          <td>$${Math.round(r.capitalReq).toLocaleString()}</td>
+          <td class="col-left">${erDisplay}</td>
+          <td>$${r.price ? r.price.toFixed(2) : '-'}</td>
+          <td class="col-left" title="${escapeHtml(r.supportDetail)}">${supDisplay}</td>
+          <td class="col-left">${r.wkTrend}</td>
+          <td>${r.exactExp}</td>
+          <td class="col-left">${escapeHtml(r.strikePair)}</td>
+          <td>${r.optCostPct.toFixed(2)}%</td>
+          <td><b>${r.lots}</b></td>
+          <td title="Cash Freed for T-bill sweep: $${Math.round(r.cashFreed).toLocaleString()}">${capDisplay}</td>
           <td class="col-group-divider">$${Math.round(r.maxRiskDollars).toLocaleString()}</td>
-          <td class="col-left" title="${escapeHtml(r.supplyDetail)}">${escapeHtml(r.supplyLabel)}</td>
-          <td title="${escapeHtml(r.supplyDetail)}">${r.supplyPct !== null ? r.supplyPct.toFixed(1) + '%' : '-'}</td>
-          <td class="col-group-divider">${r.rrRatio !== null ? r.rrRatio.toFixed(1) + 'x' : '-'}</td>
-          <td>${r.ivPct ? r.ivPct.toFixed(1) : '-'}</td>
-          <td style="${colorNum(r.ivMinusRv, true)}">${ivMinusRvStr}</td>
-          <td><a href="https://marketchameleon.com/Overview/${encodeURIComponent(r.ticker)}" target="_blank">${r.iv_rank < 999 ? r.iv_rank.toFixed(0) : '-'}</a></td>
-          <td><a href="https://unusualwhales.com/stock/${encodeURIComponent(r.ticker)}/earnings" target="_blank">${r.straddle}</a></td>
-          <td>${r.p_ratio < 999 ? r.p_ratio : '-'}</td>
-          <td class="col-group-divider">${r.avgHistoricMove ? r.avgHistoricMove.toFixed(1) : '-'}</td>
-          <td>${pre2wStr}</td>
-          <td>${r.rsi14 !== null ? r.rsi14 : '-'}</td>
-          <td>${r.atrPct ? r.atrPct.toFixed(1) + '%' : '-'}</td>
-          <td style="${colorNum(r.ma50Ratio)}">${r.ma50Ratio ? r.ma50Ratio.toFixed(1) : '-'}</td>
-          <td style="${colorNum(r.ma200Ratio)}"><a href="https://www.barchart.com/stocks/quotes/${encodeURIComponent(r.ticker)}/overview" target="_blank">${r.ma200Ratio ? r.ma200Ratio.toFixed(1) : '-'}</a></td>
-          <td class="col-group-divider" title="${escapeHtml(t1Title)}"><a href="https://www.tipranks.com/stocks/${encodeURIComponent(r.ticker)}/forecast/" target="_blank">${t1Str}</a></td>
-          <td class="col-left">${r.nextPeerObj ? `<a href="https://marketchameleon.com/Overview/${encodeURIComponent(r.nextPeerObj.ticker)}" target="_blank" title="ER ${escapeHtml(r.nextPeerObj.erDate)} | Straddle ${r.nextPeerObj.straddle}%">${escapeHtml(r.nextPeerText)}</a>` : '-'}</td>
-          <td class="col-industry" title="${escapeHtml(r.industry)}">${escapeHtml(r.industry)}</td>
+          <td class="col-left">${supPctDisplay}</td>
+          <td class="col-group-divider">${r.netRR !== null ? r.netRR.toFixed(2) + 'x' : '-'}</td>
+          <td>${r.impOverAvg4Q !== null ? r.impOverAvg4Q.toFixed(2) + 'x' : '-'}</td>
+          <td>${ivRvDisplay}</td>
+          <td>${r.iv_rank !== null ? r.iv_rank.toFixed(0) : '-'}</td>
+          <td>${r.max8QDropPct ? '-' + r.max8QDropPct.toFixed(1) + '%' : '-'}</td>
+          <td>${r.stopPx !== null ? '$' + r.stopPx.toFixed(2) : '-'}</td>
+          <td class="col-group-divider">${r.hardExitDate}</td>
+          <td class="col-left">${escapeHtml(r.nextPeerText)}</td>
+          <td class="col-left" title="${escapeHtml(r.brokerCheckDetail)}"><span class="badge badge-na">${r.brokerCheck}</span></td>
+          <td class="col-left" style="${r.sectorFull ? 'color:#dc2626;font-weight:700;' : ''}">${escapeHtml(r.sectorCapFlag)}</td>
         </tr>`;
+
+        if (expandedTicker === r.ticker) {
+          html += `<tr class="detail-row"><td colspan="24">
+            <b>Sector:</b> ${escapeHtml(r.sector)} | <b>Industry:</b> ${escapeHtml(r.industry)} |
+            <b>MA50%:</b> ${r.ma50Ratio !== null ? r.ma50Ratio.toFixed(1) + '%' : '-'} |
+            <b>MA200%:</b> ${r.ma200Ratio !== null ? r.ma200Ratio.toFixed(1) + '%' : '-'} |
+            <b>RSI14:</b> ${r.rsi14 !== null ? r.rsi14 : '-'} |
+            <b>ATR14:</b> $${r.atr14 ? r.atr14.toFixed(2) : '-'} (${r.atrPct ? r.atrPct.toFixed(1) + '%' : '-'}) |
+            <b>T1%:</b> ${r.t1Pct !== null ? r.t1Pct.toFixed(1) + '%' : '-'} |
+            <b>Shrunk Pre2W Win:</b> ${r.preEr2wShrunkWin !== null ? r.preEr2wShrunkWin.toFixed(0) + '% (Med ' + r.preEr2wMedian.toFixed(1) + '%)' : '-'} |
+            <b>Post5D Drift:</b> ${r.post5dWinRate !== null ? r.post5dWinRate.toFixed(0) + '% (Med ' + r.post5dMedian.toFixed(1) + '%)' : '-'} |
+            <b>Broker Check:</b> ${escapeHtml(r.brokerCheckDetail)}
+          </td></tr>`;
+        }
       }
 
-      tbody.innerHTML = html || `<tr class="empty-state-row"><td colspan="31" style="text-align:center;padding:24px;color:var(--muted-text);">No stocks match this filter yet (try "All Tickers" or adjust search/risk controls).</td></tr>`;
-      const summary = document.getElementById('summaryStats');
-      if (summary) summary.textContent = `Showing ${shownCount} / ${appData.length} | Ready Setups: ${readyCount}`;
+      tbody.innerHTML = html || `<tr class="empty-state-row"><td colspan="24" style="text-align:center;padding:22px;color:var(--muted-text);">No rows match the current filter.</td></tr>`;
+    }
 
-      document.querySelectorAll('#earningsTable tbody tr').forEach(row => {
-        row.onclick = function () {
-          document.querySelectorAll('#earningsTable tbody tr').forEach(r => r.classList.remove('row-selected'));
-          this.classList.add('row-selected');
-        };
-      });
+    function toggleDetailRow(ticker) {
+      expandedTicker = expandedTicker === ticker ? null : ticker;
+      renderTableBody();
     }
 
     function sortTable(sortKey, forceDesc = null) {
-      if (forceDesc !== null) {
-        currentSortDesc = forceDesc;
-      } else if (currentSortColumn === sortKey) {
-        currentSortDesc = !currentSortDesc;
-      } else {
+      if (forceDesc !== null) currentSortDesc = forceDesc;
+      else if (currentSortColumn === sortKey) currentSortDesc = !currentSortDesc;
+      else {
         currentSortColumn = sortKey;
-        currentSortDesc = sortKey === 'score';
+        currentSortDesc = sortKey === 'score' || sortKey === 'netRR';
       }
 
-      const isDate = sortKey === 'er_date';
-      const isString = ['ticker', 'setupMode', 'er_date', 'report_time', 'supportLabel', 'supplyLabel', 'wkTrend', 'nextPeerText', 'industry'].includes(sortKey);
+      const isDate = sortKey === 'er_date' || sortKey === 'exactExp' || sortKey === 'hardExitDate';
+      const isString = ['ticker', 'setupMode', 'supportLabel', 'wkTrend', 'strikePair', 'nextPeerText', 'brokerCheck', 'sectorCapFlag'].includes(sortKey);
 
       appData.sort((a, b) => {
-        let valA = a[sortKey];
-        let valB = b[sortKey];
+        const valA = a[sortKey], valB = b[sortKey];
         let res = 0;
-
         if (isDate) {
-          const dA = parseLocalDate(valA);
-          const dB = parseLocalDate(valB);
+          const dA = parseLocalDate(valA), dB = parseLocalDate(valB);
           res = (dA ? dA.getTime() : 9e15) - (dB ? dB.getTime() : 9e15);
         } else if (!isString) {
           const nA = (valA === null || valA === undefined || isNaN(valA)) ? -999999 : Number(valA);
@@ -1415,15 +2182,123 @@
         }
         return currentSortDesc ? -res : res;
       });
-
       renderTableBody();
+    }
+
+    // Active Trades / Portfolio Heat Drawer
+    function toggleHeatDrawer() {
+      document.getElementById('heatDrawer').classList.toggle('open');
+      renderHeatDrawer();
+    }
+
+    function renderHeatDrawer() {
+      const heat = computeSectorHeatStats();
+      const heatPct = accountSize > 0 ? (heat.totalHeat / accountSize) * 100 : 0;
+      const heatCountEl = document.getElementById('heatCount');
+      if (heatCountEl) heatCountEl.textContent = String(activeTrades.length);
+
+      const grid = document.getElementById('heatStatsGrid');
+      if (grid) {
+        const heatWarn = heatPct > 6 ? 'heat-warn' : '';
+        grid.innerHTML = `
+          <div class="heat-stat ${heatWarn}">Total Open Heat: $${Math.round(heat.totalHeat).toLocaleString()} (${heatPct.toFixed(2)}% ${heatPct > 6 ? '⚠️ >6% CAP!' : '/ 6% max'})</div>
+          <div class="heat-stat">SPY-Beta Weighted Notional: $${Math.round(heat.totalSpyBetaNotional).toLocaleString()}</div>
+          <div class="heat-stat">Active Trades: ${activeTrades.length}</div>
+        `;
+      }
+
+      const list = document.getElementById('heatPositionsList');
+      if (list) {
+        list.innerHTML = activeTrades.length === 0
+          ? '<span style="color:var(--muted-text);">No active trades logged yet.</span>'
+          : activeTrades.map((t, idx) => `
+            <span class="heat-stat" style="display:inline-flex;gap:8px;margin:2px;">
+              <b>${escapeHtml(t.ticker)}</b> (${escapeHtml(t.setup)} | ${escapeHtml(t.sector)}) Risk: $${Math.round(t.maxRisk).toLocaleString()}
+              <button class="btn-sm" onclick="removeActiveTrade(${idx})">Close</button>
+            </span>`).join('');
+      }
+    }
+
+    function addActiveTrade() {
+      const t = document.getElementById('htTicker').value.trim().toUpperCase();
+      const setup = document.getElementById('htSetup').value;
+      const maxRisk = parseFloat(document.getElementById('htRisk').value) || 0;
+      const notional = parseFloat(document.getElementById('htNotional').value) || 0;
+      if (!t || maxRisk <= 0) return;
+      const found = tickerDataMap.get(t);
+      activeTrades.push({
+        ticker: t,
+        setup,
+        sector: found ? (found.erData.sector || 'Unknown') : 'Unknown',
+        beta: found ? (found.erData.beta || 1) : 1,
+        maxRisk,
+        notional
+      });
+      localStorage.setItem('collar_activeTrades', JSON.stringify(activeTrades));
+      renderHeatDrawer();
+      recomputeAllRows();
+    }
+
+    function removeActiveTrade(idx) {
+      activeTrades.splice(idx, 1);
+      localStorage.setItem('collar_activeTrades', JSON.stringify(activeTrades));
+      renderHeatDrawer();
+      recomputeAllRows();
+    }
+
+    function clearActiveTrades() {
+      activeTrades = [];
+      localStorage.setItem('collar_activeTrades', JSON.stringify(activeTrades));
+      renderHeatDrawer();
+      recomputeAllRows();
+    }
+
+    // Export Top-10 Signals (CSV / JSON)
+    function exportTop10(format) {
+      const today = formatLocalDate(new Date());
+      const top10 = appData.filter(r => r.isReadyExecutable).slice(0, 10).map(r => ({
+        signalDate: today,
+        ticker: r.ticker,
+        setupMode: r.setupMode,
+        score: r.score,
+        erDate: r.er_date,
+        dte: r.dte,
+        price: r.price,
+        support: r.supportLabel,
+        distAtr: r.distAtr,
+        exactExp: r.exactExp,
+        strikePair: r.strikePair,
+        optCostPct: Number(r.optCostPct.toFixed(2)),
+        lots: r.lots,
+        maxRiskDollars: Math.round(r.maxRiskDollars),
+        supplyLabel: r.supplyLabel,
+        supplyPct: r.supplyPct !== null ? Number(r.supplyPct.toFixed(2)) : null,
+        netRR: r.netRR !== null ? Number(r.netRR.toFixed(2)) : null,
+        stopPx: r.stopPx !== null ? Number(r.stopPx.toFixed(2)) : null,
+        hardExitDate: r.hardExitDate
+      }));
+
+      let blob, filename;
+      if (format === 'json') {
+        blob = new Blob([JSON.stringify(top10, null, 2)], { type: 'application/json;charset=utf-8;' });
+        filename = `Top10_Signals_${today}.json`;
+      } else {
+        const headers = Object.keys(top10[0] || { signalDate: '' });
+        const lines = [headers.join(',')].concat(top10.map(o => headers.map(h => JSON.stringify(o[h] ?? '')).join(',')));
+        blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        filename = `Top10_Signals_${today}.csv`;
+      }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
     }
 
     function exportTableToCSV() {
       const rows = document.querySelectorAll('#earningsTable tr');
       const csv = [];
       for (const rowEl of rows) {
-        if (rowEl.classList.contains('empty-state-row')) continue;
+        if (rowEl.classList.contains('empty-state-row') || rowEl.classList.contains('detail-row')) continue;
         const cols = rowEl.querySelectorAll('td, th');
         const row = [];
         for (const col of cols) {
@@ -1436,7 +2311,7 @@
       const blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'Collar_Scanner.csv';
+      link.download = `Collar_Scanner_${formatLocalDate(new Date())}.csv`;
       link.click();
     }
 
@@ -1469,14 +2344,9 @@
       const progressText = document.getElementById('progressText');
       if (progressWrapper) progressWrapper.style.display = 'block';
 
-      const cachedPeers = await getCache('Collar_peers_v1');
-      if (cachedPeers && cachedPeers.data && cachedPeers.fetchedAt && !isNewBusinessDay(cachedPeers.fetchedAt)) {
-        for (const [k, v] of Object.entries(cachedPeers.data)) {
-          peerCorrMap.set(k, v);
-        }
-      }
+      await fetchBenchmarks();
 
-      const cachedEntries = await Promise.all(tickers.map(t => getCache(`Straddle_er_${t}`)));
+      const cachedEntries = await Promise.all(tickers.map(t => getCache(`Collar_er_v2_${t}`)));
       const mcCache = {};
       tickers.forEach((t, idx) => {
         const c = cachedEntries[idx];
@@ -1506,16 +2376,14 @@
         }));
         index += CONCURRENCY_LIMIT;
         recomputeAllRows();
-        await new Promise(res => setTimeout(res, 150));
+        await new Promise(res => setTimeout(res, 120));
       }
 
       if (progressWrapper) progressWrapper.style.display = 'none';
 
-      // Recompute fresh dynamic peer correlations across all loaded histories & refresh table
-      computeDynamicPeers();
+      computeResidualPeers();
       recomputeAllRows();
 
-      // Background-load T1 analyst targets for qualifying/high-priority rows first
       targetQueue.sort((a, b) => {
         const ra = appData.find(x => x.ticker === a);
         const rb = appData.find(x => x.ticker === b);
@@ -1524,45 +2392,72 @@
       while (targetQueue.length > 0) {
         const tBatch = targetQueue.splice(0, 10);
         await Promise.all(tBatch.map(lazyFetchTargets));
-        await new Promise(res => setTimeout(res, 150));
+        await new Promise(res => setTimeout(res, 120));
       }
       recomputeAllRows();
     }
 
     function bindControls() {
-      const savedTheme = localStorage.getItem('theme') || 'light';
-      document.body.dataset.theme = savedTheme;
+      document.body.dataset.theme = localStorage.getItem('theme') || 'light';
 
+      const structSel = document.getElementById('structureModeSelect');
+      const putPrefSel = document.getElementById('putStrikePref');
+      const putWrap = document.getElementById('putStrikeWrap');
+      const alphaChk = document.getElementById('alphaToggle');
       const acctInput = document.getElementById('accountSizeInput');
       const riskInput = document.getElementById('maxRiskPctInput');
       const marginToggle = document.getElementById('marginToggle');
       const riskLabel = document.getElementById('maxRiskDollarsLabel');
+      const regimeSel = document.getElementById('regimeOverride');
       const searchInput = document.getElementById('searchInput');
 
+      structSel.value = structureMode;
+      putPrefSel.value = putStrikePref;
+      alphaChk.checked = alphaResidual;
       acctInput.value = accountSize;
       riskInput.value = maxRiskPct;
       marginToggle.checked = useMargin;
+      regimeSel.value = regimeOverride;
 
-      const updateRiskUI = () => {
+      const syncStructureVisibility = () => {
+        const showPut = structureMode === 'COLLAR_MP';
+        putPrefSel.style.display = showPut ? 'inline-block' : 'none';
+        putWrap.style.display = showPut ? 'inline-block' : 'none';
+      };
+      syncStructureVisibility();
+
+      const updateAll = () => {
+        structureMode = structSel.value;
+        putStrikePref = putPrefSel.value;
+        alphaResidual = alphaChk.checked;
         accountSize = Math.max(1000, parseFloat(acctInput.value) || 100000);
-        maxRiskPct = Math.max(0.5, parseFloat(riskInput.value) || 3);
+        maxRiskPct = Math.max(0.25, parseFloat(riskInput.value) || 1.5);
         useMargin = marginToggle.checked;
+        regimeOverride = regimeSel.value;
+
+        localStorage.setItem('collar_structureMode', structureMode);
+        localStorage.setItem('collar_putStrikePref', putStrikePref);
+        localStorage.setItem('collar_alphaResidual', String(alphaResidual));
         localStorage.setItem('collar_accountSize', accountSize);
         localStorage.setItem('collar_maxRiskPct', maxRiskPct);
         localStorage.setItem('collar_useMargin', String(useMargin));
+        localStorage.setItem('collar_regimeOverride', regimeOverride);
+
+        syncStructureVisibility();
         riskLabel.textContent = `($${Math.round(accountSize * (maxRiskPct / 100)).toLocaleString()})`;
+        updateRegimeDisplay();
         recomputeAllRows();
       };
 
       riskLabel.textContent = `($${Math.round(accountSize * (maxRiskPct / 100)).toLocaleString()})`;
-      acctInput.addEventListener('change', updateRiskUI);
-      riskInput.addEventListener('change', updateRiskUI);
-      marginToggle.addEventListener('change', updateRiskUI);
-
+      [structSel, putPrefSel, alphaChk, acctInput, riskInput, marginToggle, regimeSel].forEach(el => {
+        el.addEventListener('change', updateAll);
+      });
       searchInput.addEventListener('input', (e) => {
         currentSearchQuery = e.target.value.trim().toLowerCase();
         renderTableBody();
       });
+      renderHeatDrawer();
     }
 
     bindControls();
