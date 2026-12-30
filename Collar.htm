@@ -600,7 +600,7 @@
 
     let benchmarkState = {
       spyPrice: null, spyDate: null, spySma50: null, spySma200: null,
-      spy1dPct: null, spyRet20d: null, spyRet60d: null, rv5: null, rv20: null,
+      spy1dPct: null, spyRet20d: null, spyRet60d: null, spyRet120d: null, rv5: null, rv20: null,
       dataAsOfEt: '-', isOffHoursEt: false,
       regime: 'GREEN', multiplier: 1.0, reason: 'Loading benchmarks...',
       spyRetMap: new Map(),
@@ -878,19 +878,25 @@
     }
 
     // Phase 2: Age-capped, RVOL-tagged Demand & Supply Zones
-    function detectZones(candles, atrSeries, maxAgeBars) {
+    function detectZones(candles, atrSeries, maxAgeBars, opts = {}) {
       const demandZones = [];
       const supplyZones = [];
       if (!candles || candles.length < 25) return { demandZones, supplyZones };
 
+      const minDepAtr = opts.minDepAtr || 1.4;
+      const depBars = opts.depBars || 2;
+      const minRvol = opts.minRvol || 1.5;
+      const atrOverrideLast14 = opts.atrOverrideLast14 || 0;
+
       const minStart = Math.max(20, candles.length - maxAgeBars);
       for (let i = minStart; i < candles.length - 3; i++) {
-        const atr = atrSeries[i];
+        let atr = atrSeries[i];
+        if (atrOverrideLast14 > 0 && i >= candles.length - 14) atr = atrOverrideLast14;
         if (!atr || atr <= 0) continue;
         const base = candles[i];
         const baseRange = base.high - base.low;
         const baseBody = Math.abs(base.close - base.open);
-        const isBase = baseRange > 0 && (baseBody <= 0.65 * baseRange || baseRange <= 1.15 * atr);
+        const isBase = baseRange > 0 && (baseBody <= 0.65 * baseRange || baseRange <= 1.25 * atr);
         if (!isBase) continue;
 
         let volSum = 0;
@@ -898,18 +904,27 @@
         const volAvg20 = volSum / 20;
 
         const dep1 = candles[i + 1];
-        const dep2 = candles[i + 2];
         const dep1Range = dep1.high - dep1.low || 1;
-        const depRvol = volAvg20 > 0 ? Math.max(dep1.volume || 0, dep2.volume || 0) / volAvg20 : 0;
-        const highVolDep = depRvol >= 1.5;
+        const endDep = Math.min(candles.length - 1, i + depBars);
+        let maxDepVol = 0;
+        let maxBullClose = -Infinity;
+        let minBearClose = Infinity;
+        for (let k = i + 1; k <= endDep; k++) {
+          if ((candles[k].volume || 0) > maxDepVol) maxDepVol = candles[k].volume || 0;
+          if (candles[k].close > maxBullClose) maxBullClose = candles[k].close;
+          if (candles[k].close < minBearClose) minBearClose = candles[k].close;
+        }
+        const depRvol = volAvg20 > 0 ? maxDepVol / volAvg20 : 0;
+        const highVolDep = depRvol >= minRvol;
 
         // Bullish departure -> Demand Zone
-        const bullMove1 = dep1.close - dep1.open;
-        const bullMove2 = dep2.close - dep1.open;
-        const strongBull = (bullMove1 >= 1.4 * atr && dep1.close > base.high) ||
-          (bullMove2 >= 1.8 * atr && dep2.close > dep1.close && dep2.close > base.high);
+        const bullMoveFromOpen = maxBullClose - Math.min(base.open, dep1.open);
+        const bullMoveFromClose = maxBullClose - base.close;
+        const maxBullMove = Math.max(bullMoveFromOpen, bullMoveFromClose);
+        const strongBull = maxBullClose > base.high &&
+          (maxBullMove >= minDepAtr * atr || (maxBullMove >= 0.85 * atr && depRvol >= minRvol));
 
-        if (strongBull && (dep1.close - dep1.low) / dep1Range >= 0.5) {
+        if (strongBull && (dep1.close - dep1.low) / dep1Range >= 0.4) {
           const zoneHigh = Math.max(base.open, base.close);
           const zoneLow = Math.min(base.low, dep1.low);
           let mitigated = false;
@@ -924,12 +939,13 @@
         }
 
         // Bearish departure -> Supply Zone
-        const bearMove1 = dep1.open - dep1.close;
-        const bearMove2 = dep1.open - dep2.close;
-        const strongBear = (bearMove1 >= 1.4 * atr && dep1.close < base.low) ||
-          (bearMove2 >= 1.8 * atr && dep2.close < dep1.close && dep2.close < base.low);
+        const bearMoveFromOpen = Math.max(base.open, dep1.open) - minBearClose;
+        const bearMoveFromClose = base.close - minBearClose;
+        const maxBearMove = Math.max(bearMoveFromOpen, bearMoveFromClose);
+        const strongBear = minBearClose < base.low &&
+          (maxBearMove >= minDepAtr * atr || (maxBearMove >= 0.85 * atr && depRvol >= minRvol));
 
-        if (strongBear && (dep1.high - dep1.close) / dep1Range >= 0.5) {
+        if (strongBear && (dep1.high - dep1.close) / dep1Range >= 0.4) {
           const zoneLow = Math.min(base.open, base.close);
           const zoneHigh = Math.max(base.high, dep1.high);
           let mitigated = false;
@@ -1030,6 +1046,32 @@
       const refPrice = (latestPrice && latestPrice > 0) ? latestPrice : candles[candles.length - 1].close;
       const dailyAtrs = computeATRSeries(candles, 14);
       const atr14 = dailyAtrs[dailyAtrs.length - 1] || 0;
+
+      // Compute ATR_exER: 14-day ATR excluding any earnings gap bar in last 14td, or 20-day median TR when ER bar falls in window
+      const allErDates = [...(pastErDates || [])];
+      if (lastCompletedEr && lastCompletedEr.report_date && !allErDates.includes(lastCompletedEr.report_date)) {
+        allErDates.push(lastCompletedEr.report_date);
+      }
+      const trs = [candles[0].high - candles[0].low];
+      for (let i = 1; i < candles.length; i++) {
+        const c = candles[i], prevC = candles[i - 1].close;
+        trs.push(Math.max(c.high - c.low, Math.abs(c.high - prevC), Math.abs(c.low - prevC)));
+      }
+      const recentStart14 = Math.max(0, candles.length - 14);
+      let erInLast14 = false;
+      for (const erDt of allErDates) {
+        const idx = candles.findIndex(c => c.date >= erDt);
+        if (idx >= recentStart14 || (idx + 1 >= recentStart14 && idx >= 0 && idx + 1 < candles.length)) {
+          erInLast14 = true;
+          break;
+        }
+      }
+      let atrExEr = atr14;
+      if (erInLast14 && trs.length >= 20) {
+        const sorted20 = trs.slice(-20).slice().sort((a, b) => a - b);
+        atrExEr = (sorted20[9] + sorted20[10]) / 2;
+      }
+
       const closes = candles.map(c => c.close);
       const dailyRsi14 = calculateRSI(closes, 14);
       const rvExEr = computeRvExEr(candles, pastErDates);
@@ -1050,6 +1092,15 @@
         ? ((refPrice / candles[candles.length - 21].close) - 1) * 100 : null;
       const ret60d = candles.length >= 61 && candles[candles.length - 61].close > 0
         ? ((refPrice / candles[candles.length - 61].close) - 1) * 100 : null;
+      const ret120d = candles.length >= 121 && candles[candles.length - 121].close > 0
+        ? ((refPrice / candles[candles.length - 121].close) - 1) * 100 : null;
+
+      const ma50Prev20 = closes.length >= 70 ? closes.slice(-70, -20).reduce((s, v) => s + v, 0) / 50 : null;
+      const ma200Prev20 = closes.length >= 220 ? closes.slice(-220, -20).reduce((s, v) => s + v, 0) / 200 : null;
+
+      const tail252 = candles.slice(-252);
+      const high52w = tail252.length ? Math.max(...tail252.map(c => c.high)) : null;
+      const low52w = tail252.length ? Math.min(...tail252.map(c => c.low)) : null;
 
       let upVol20 = 0, downVol20 = 0;
       const startUd = Math.max(1, candles.length - 20);
@@ -1059,9 +1110,21 @@
       }
       const upDownVol20 = downVol20 > 0 ? Number((upVol20 / downVol20).toFixed(2)) : (upVol20 > 0 ? 5.0 : null);
 
-      const dailyZones = detectZones(candles, dailyAtrs, 180);
+      let upVol60 = 0, downVol60 = 0;
+      const startUd60 = Math.max(1, candles.length - 60);
+      for (let i = startUd60; i < candles.length; i++) {
+        if (candles[i].close > candles[i - 1].close) upVol60 += (candles[i].volume || 0);
+        else if (candles[i].close < candles[i - 1].close) downVol60 += (candles[i].volume || 0);
+      }
+      const upDownVol60 = downVol60 > 0 ? Number((upVol60 / downVol60).toFixed(2)) : (upVol60 > 0 ? 5.0 : null);
+
+      const avgVol20 = candles.slice(-20).reduce((s, c) => s + (c.volume || 0), 0) / Math.min(20, candles.length);
+      const avgVol5 = candles.slice(-5).reduce((s, c) => s + (c.volume || 0), 0) / Math.min(5, candles.length);
+      const maxVolLast3d = Math.max(...candles.slice(-3).map(c => c.volume || 0));
+
+      const dailyZones = detectZones(candles, dailyAtrs, 60, { minDepAtr: 1.5, depBars: 5, minRvol: 1.3, atrOverrideLast14: atrExEr });
       const weeklyZones = detectZones(weeklyCandles, wkAtrs, 104);
-      const trendSupport = detectSwingTrendSupport(candles, atr14, refPrice, wkTrend);
+      const trendSupport = detectSwingTrendSupport(candles, atrExEr || atr14, refPrice, wkTrend);
 
       const dailyDzs = dailyZones.demandZones.slice(-6);
       const weeklyDzs = weeklyZones.demandZones.slice(-6);
@@ -1094,6 +1157,7 @@
             daysSinceEr,
             erBarDate: erBar.date,
             erGapLow: erBar.low,
+            erGapClose: erBar.close,
             erRelVol,
             gapMovePct
           };
@@ -1132,12 +1196,23 @@
         barCount: candles.length,
         maxAbs1dRet60d,
         atr14,
+        atrExEr,
         rsi14: dailyRsi14 !== null ? parseFloat(dailyRsi14.toFixed(1)) : null,
         dailyRsi14: dailyRsi14 !== null ? parseFloat(dailyRsi14.toFixed(1)) : null,
         weeklyRsi14: weeklyRsi14 !== null ? parseFloat(weeklyRsi14.toFixed(1)) : null,
         ret20d,
         ret60d,
+        ret120d,
+        ma50Prev20,
+        ma200Prev20,
+        high52w,
+        low52w,
         upDownVol20,
+        upDownVol60,
+        upDownVol60,
+        avgVol5,
+        avgVol20,
+        maxVolLast3d,
         rvExEr,
         wkTrend,
         dailyDzs,
@@ -1202,7 +1277,7 @@
     }
 
     async function fetchBenchmarks() {
-      const cacheKey = 'Collar_bench_v7';
+      const cacheKey = 'Collar_bench_v8';
       const cached = await getCache(cacheKey);
       if (shouldUseBenchmarkCache(cached)) {
         applyBenchmarkData(cached.data);
@@ -1256,9 +1331,10 @@
         const day1Pct = closes.length >= 2 ? ((closes[closes.length - 1] / closes[closes.length - 2]) - 1) * 100 : null;
         const ret20d = closes.length >= 21 ? ((closes[closes.length - 1] / closes[closes.length - 21]) - 1) * 100 : null;
         const ret60d = closes.length >= 61 ? ((closes[closes.length - 1] / closes[closes.length - 61]) - 1) * 100 : null;
+        const ret120d = closes.length >= 121 ? ((closes[closes.length - 1] / closes[closes.length - 121]) - 1) * 100 : null;
         const rv5 = calcAnnualizedVol(logRets.slice(-5));
         const rv20 = calcAnnualizedVol(logRets.slice(-20));
-        payload[item.sym] = { lastClose, lastDate, lastHistDate, sma50, sma200, day1Pct, ret20d, ret60d, rv5, rv20, rets };
+        payload[item.sym] = { lastClose, lastDate, lastHistDate, sma50, sma200, day1Pct, ret20d, ret60d, ret120d, rv5, rv20, rets };
       }
 
       await setCache(cacheKey, { data: payload, fetchedAt: new Date().toISOString() });
@@ -1279,6 +1355,7 @@
       benchmarkState.spy1dPct = spy.day1Pct !== undefined ? spy.day1Pct : null;
       benchmarkState.spyRet20d = spy.ret20d !== undefined ? spy.ret20d : null;
       benchmarkState.spyRet60d = spy.ret60d !== undefined ? spy.ret60d : null;
+      benchmarkState.spyRet120d = spy.ret120d !== undefined ? spy.ret120d : null;
       benchmarkState.rv5 = spy.rv5 !== undefined ? spy.rv5 : null;
       benchmarkState.rv20 = spy.rv20 !== undefined ? spy.rv20 : null;
 
@@ -1358,7 +1435,7 @@
     }
 
     async function fetchOhlcvCached(ticker, latestPrice, pastErDates, lastCompletedEr) {
-      const cacheKey = `Collar_ohlcv_v6_${ticker}`;
+      const cacheKey = `Collar_ohlcv_v7_${ticker}`;
       const cached = await getCache(cacheKey);
       if (cached && cached.data && cached.fetchedAt && !isNewBusinessDay(cached.fetchedAt)) {
         return cached.data;
@@ -1514,6 +1591,7 @@
           ma50: parseFloat(company.day50_moving_avg) || null,
           ma200: parseFloat(company.day200_moving_avg) || null,
           high52w: parseFloat(company.week52_high) || null,
+          low52w: parseFloat(company.week52_low) || null,
           marketcap: parseFloat(company.marketcap) || 0,
           avg30_volume: parseFloat(company.avg30_volume) || 0,
           sector: company.sector || '',
@@ -1528,7 +1606,7 @@
     }
 
     async function fetchTickerBundle(ticker) {
-      const cacheKey = `Collar_er_v2_${ticker}`;
+      const cacheKey = `Collar_er_v3_${ticker}`;
       let cached = await getCache(cacheKey);
       let erData = null;
 
@@ -1947,6 +2025,7 @@
       rsRawMap = new Map();
       const spy20 = benchmarkState.spyRet20d ?? 0;
       const spy60 = benchmarkState.spyRet60d ?? 0;
+      const spy120 = benchmarkState.spyRet120d ?? 0;
       const entries = [];
       for (const [ticker, item] of tickerDataMap.entries()) {
         const er = item.erData || {};
@@ -1960,9 +2039,16 @@
         if (er.straddlePct !== null && (!Number.isFinite(er.straddlePct) || er.straddlePct > 80)) continue;
         if (o.ret20d === null || o.ret20d === undefined) continue;
         const r20 = o.ret20d - spy20;
-        const rsRaw = (o.ret60d !== null && o.ret60d !== undefined)
-          ? 0.6 * r20 + 0.4 * (o.ret60d - spy60)
-          : r20;
+        const has60 = (o.ret60d !== null && o.ret60d !== undefined);
+        const has120 = (o.ret120d !== null && o.ret120d !== undefined);
+        let rsRaw;
+        if (has60 && has120) {
+          rsRaw = 0.20 * r20 + 0.50 * (o.ret60d - spy60) + 0.30 * (o.ret120d - spy120);
+        } else if (has60) {
+          rsRaw = (0.20 * r20 + 0.50 * (o.ret60d - spy60)) / 0.70;
+        } else {
+          rsRaw = r20;
+        }
         if (Number.isFinite(rsRaw)) entries.push({ ticker, rsRaw });
       }
       entries.sort((a, b) => a.rsRaw - b.rsRaw);
@@ -1990,7 +2076,9 @@
 
       // Support Detection (STRICT: NO fallback DistATR when Support === "-")
       const atr14 = ohlcv ? ohlcv.atr14 : 0;
+      const atrExEr = (ohlcv && ohlcv.atrExEr > 0) ? ohlcv.atrExEr : atr14;
       const atrPct = (atr14 > 0 && price > 0) ? (atr14 / price) * 100 : null;
+      const atrExErPct = (atrExEr > 0 && price > 0) ? (atrExEr / price) * 100 : atrPct;
       const wkTrend = ohlcv ? ohlcv.wkTrend : 'FLAT';
 
       // Quarantine strictly for trade-breaking price / OHLCV / vol corruption
@@ -2015,9 +2103,9 @@
       }
 
       const pickLiveDemand = (zones) => {
-        if (!zones || !zones.length || !atr14 || !price) return null;
+        if (!zones || !zones.length || !atrExEr || !price) return null;
         const valid = zones
-          .filter(z => price >= z.low - 0.25 * atr14 && (price - z.high) / atr14 <= 1.0)
+          .filter(z => price >= z.low - 0.15 * atrExEr && (price - z.high) / atrExEr <= 1.0)
           .sort((a, b) => Math.abs(price - a.high) - Math.abs(price - b.high));
         return valid[0] || null;
       };
@@ -2025,56 +2113,70 @@
       const liveDailyDz = ohlcv ? pickLiveDemand(ohlcv.dailyDzs) : null;
 
       const supportCandidates = [];
-      if (ohlcv && atr14 > 0 && price > 0) {
+      if (ohlcv && atrExEr > 0 && price > 0) {
         if (liveWeeklyDz) {
-          const d = (price - liveWeeklyDz.high) / atr14;
+          const d = (price - liveWeeklyDz.high) / atrExEr;
           supportCandidates.push({
-            label: 'Wk DZ', distAtr: d, priority: 1,
+            label: 'Wk DZ', distAtr: d, priority: 1, isZone: true,
+            isTight: price >= liveWeeklyDz.low - 0.15 * atrExEr && price <= liveWeeklyDz.high + 0.50 * atrExEr,
             low: liveWeeklyDz.low, high: liveWeeklyDz.high, highVolDep: liveWeeklyDz.highVolDep,
             detail: `Weekly DZ $${liveWeeklyDz.low.toFixed(2)}-$${liveWeeklyDz.high.toFixed(2)} (${liveWeeklyDz.date}, RVOL ${liveWeeklyDz.depRvol}x)`
           });
         }
         if (liveDailyDz) {
-          const d = (price - liveDailyDz.high) / atr14;
+          const d = (price - liveDailyDz.high) / atrExEr;
           supportCandidates.push({
-            label: 'Day DZ', distAtr: d, priority: 2,
+            label: 'Day DZ', distAtr: d, priority: 2, isZone: true,
+            isTight: price >= liveDailyDz.low - 0.15 * atrExEr && price <= liveDailyDz.high + 0.50 * atrExEr,
             low: liveDailyDz.low, high: liveDailyDz.high, highVolDep: liveDailyDz.highVolDep,
             detail: `Daily DZ $${liveDailyDz.low.toFixed(2)}-$${liveDailyDz.high.toFixed(2)} (${liveDailyDz.date}, RVOL ${liveDailyDz.depRvol}x)`
           });
         }
         if (ohlcv.trendSupport && wkTrend !== 'DOWN') {
-          supportCandidates.push({
-            label: 'Trendline', distAtr: ohlcv.trendSupport.distAtr, priority: 3,
-            low: ohlcv.trendSupport.level, high: ohlcv.trendSupport.level, highVolDep: true,
-            detail: `3-Touch Trendline (${ohlcv.trendSupport.date}) ~$${ohlcv.trendSupport.level.toFixed(2)}`
-          });
+          const dTl = (price - ohlcv.trendSupport.level) / atrExEr;
+          if (dTl >= -0.15 && dTl <= 1.0) {
+            supportCandidates.push({
+              label: 'Trendline', distAtr: dTl, priority: 3, isZone: false,
+              isTight: dTl >= -0.15 && dTl <= 0.50,
+              low: ohlcv.trendSupport.level, high: ohlcv.trendSupport.level, highVolDep: true,
+              detail: `3-Touch Trendline (${ohlcv.trendSupport.date}) ~$${ohlcv.trendSupport.level.toFixed(2)}`
+            });
+          }
         }
         if (erData.ma50 && erData.ma50 > 0) {
-          const d = (price - erData.ma50) / atr14;
-          if (d >= -0.25 && d <= 1.0) {
-            supportCandidates.push({ label: 'MA50', distAtr: d, priority: 4, low: erData.ma50, high: erData.ma50, highVolDep: true, detail: `MA50 $${erData.ma50.toFixed(2)}` });
+          const d = (price - erData.ma50) / atrExEr;
+          if (d >= -0.15 && d <= 1.0) {
+            supportCandidates.push({
+              label: 'MA50', distAtr: d, priority: 4, isZone: false,
+              isTight: d >= -0.15 && d <= 0.50,
+              low: erData.ma50, high: erData.ma50, highVolDep: true, detail: `MA50 $${erData.ma50.toFixed(2)}`
+            });
           }
         }
         if (erData.ma200 && erData.ma200 > 0) {
-          const d = (price - erData.ma200) / atr14;
-          if (d >= -0.25 && d <= 1.0) {
-            supportCandidates.push({ label: 'MA200', distAtr: d, priority: 5, low: erData.ma200, high: erData.ma200, highVolDep: true, detail: `MA200 $${erData.ma200.toFixed(2)}` });
+          const d = (price - erData.ma200) / atrExEr;
+          if (d >= -0.15 && d <= 1.0) {
+            supportCandidates.push({
+              label: 'MA200', distAtr: d, priority: 5, isZone: false,
+              isTight: d >= -0.15 && d <= 0.50,
+              low: erData.ma200, high: erData.ma200, highVolDep: true, detail: `MA200 $${erData.ma200.toFixed(2)}`
+            });
           }
         }
       }
 
-      supportCandidates.sort((a, b) => a.priority - b.priority || Math.abs(a.distAtr) - Math.abs(b.distAtr));
+      supportCandidates.sort((a, b) => (a.isTight === b.isTight ? 0 : a.isTight ? -1 : 1) || a.priority - b.priority || Math.abs(a.distAtr) - Math.abs(b.distAtr));
       const bestSupport = supportCandidates[0] || null;
-      // Nearest Weekly + Daily Demand zones (never discard secondary timeframe) & MTF Confluence (<= 1.0 ATR)
+      // Nearest Weekly + Daily Demand zones (never discard secondary timeframe) & MTF Confluence (<= 1.0 ATR_exER)
       const zonesWithin1Atr = (z1, z2) => {
-        if (!z1 || !z2 || atr14 <= 0) return false;
+        if (!z1 || !z2 || atrExEr <= 0) return false;
         const gap = Math.max(0, Math.max(z1.low - z2.high, z2.low - z1.high));
-        return gap <= 1.0 * atr14;
+        return gap <= 1.0 * atrExEr;
       };
       const pickNearestAnyDemand = (zones) => {
-        if (!zones || !zones.length || !atr14 || !price) return null;
+        if (!zones || !zones.length || !atrExEr || !price) return null;
         const cands = zones
-          .filter(z => z.low <= price + 0.5 * atr14)
+          .filter(z => z.low <= price + 0.5 * atrExEr)
           .sort((a, b) => Math.abs(price - a.high) - Math.abs(price - b.high));
         return cands[0] || null;
       };
@@ -2084,16 +2186,16 @@
         ((bestSupport.label === 'Wk DZ' && nearestDayDz && zonesWithin1Atr(bestSupport, nearestDayDz)) ||
          (bestSupport.label === 'Day DZ' && nearestWkDz && zonesWithin1Atr(nearestWkDz, bestSupport)));
 
-      // Placeholder to keep both lines: onTightSupport/onWatchSupport stay defined right below
-      const onTightSupport = bestSupport !== null && bestSupport.distAtr >= -0.25 && bestSupport.distAtr <= 0.50;
-      const onWatchSupport = bestSupport !== null && bestSupport.distAtr > 0.50 && bestSupport.distAtr <= 1.00;
+      const onTightSupport = bestSupport !== null && bestSupport.isTight;
+      const onWatchSupport = bestSupport !== null && !bestSupport.isTight && bestSupport.distAtr > 0.50 && bestSupport.distAtr <= 1.00;
       const distAtr = bestSupport ? bestSupport.distAtr : null; // NEVER fallback when Support === "-"
 
-      // PEAD Check (1..5 trading days post-ER)
+      // PEAD Check (1..5 trading days post-ER; exempt from SupDist<=0.50; valid when price > erGapLow && price <= erGapClose + 1.5*ATR_exER)
       const pm = ohlcv ? ohlcv.peadMetrics : null;
+      const peadGapCloseRef = pm ? (pm.erGapClose > 0 ? pm.erGapClose : price) : 0;
       const peadGapHold = pm && pm.daysSinceEr >= 1 && pm.daysSinceEr <= 5 &&
         pm.gapMovePct >= 4.0 && pm.erRelVol >= 2.0 &&
-        price >= pm.erGapLow && atr14 > 0 && ((price - pm.erGapLow) / atr14) <= 0.75;
+        atrExEr > 0 && price > pm.erGapLow && price <= peadGapCloseRef + 1.5 * atrExEr;
 
       // PEER-WATCH & PEER-REACT (Strict same industry_type + OLS residual >= 0.45 + >= 3/4 sympathy)
       const peers = peerCorrMap.get(ticker) || [];
@@ -2141,10 +2243,10 @@
         }
       }
 
-      // Mirror Short candidate (Regime RED off Supply Zone when WkTrend === 'DOWN')
+      // Long Overhead Target Supply Zone selector
       const pickLiveSupply = (zones, holdDays) => {
-        if (!zones || !zones.length || !price || !atrPct) return null;
-        const maxReachPct = 2.5 * atrPct * Math.sqrt(Math.max(5, holdDays) / 2);
+        if (!zones || !zones.length || !price || !atrExErPct) return null;
+        const maxReachPct = 2.5 * atrExErPct * Math.sqrt(Math.max(5, holdDays) / 2);
         const valid = zones
           .filter(z => z.high >= price && z.low >= price * 0.99 && ((z.low - price) / price) * 100 <= maxReachPct)
           .sort((a, b) => a.low - b.low);
@@ -2186,20 +2288,20 @@
         expectedHoldDays = 15;
       }
 
-      // Support-Collision Guard for MIRROR-SHORT (block entry if MA200 / Wk DZ / Day DZ sits <= 0.50 ATR below spot)
+      // Support-Collision Guard for MIRROR-SHORT (widened to <= 1.0 * ATR_exER above MA200 / Wk DZ / Day DZ)
       let supCollision = false;
       let supCollisionDetail = '';
-      if (ohlcv && atr14 > 0 && price > 0) {
+      if (ohlcv && atrExEr > 0 && price > 0) {
         const blocking = [];
-        if (liveWeeklyDz && price >= liveWeeklyDz.low - 0.25 * atr14 && (price - liveWeeklyDz.high) / atr14 <= 0.50) {
-          blocking.push({ label: 'Wk DZ', dist: (price - liveWeeklyDz.high) / atr14 });
+        if (liveWeeklyDz && price >= liveWeeklyDz.low - 0.15 * atrExEr && (price - liveWeeklyDz.high) / atrExEr <= 1.00) {
+          blocking.push({ label: 'Wk DZ', dist: (price - liveWeeklyDz.high) / atrExEr });
         }
-        if (liveDailyDz && price >= liveDailyDz.low - 0.25 * atr14 && (price - liveDailyDz.high) / atr14 <= 0.50) {
-          blocking.push({ label: 'Day DZ', dist: (price - liveDailyDz.high) / atr14 });
+        if (liveDailyDz && price >= liveDailyDz.low - 0.15 * atrExEr && (price - liveDailyDz.high) / atrExEr <= 1.00) {
+          blocking.push({ label: 'Day DZ', dist: (price - liveDailyDz.high) / atrExEr });
         }
         if (erData.ma200 && erData.ma200 > 0) {
-          const d200 = (price - erData.ma200) / atr14;
-          if (d200 >= -0.05 && d200 <= 0.50) {
+          const d200 = (price - erData.ma200) / atrExEr;
+          if (d200 >= -0.05 && d200 <= 1.00) {
             blocking.push({ label: 'MA200', dist: d200 });
           }
         }
@@ -2210,8 +2312,8 @@
       }
 
       const pickDownsideDemand = (holdDays) => {
-        if (!ohlcv || !price || !atrPct) return null;
-        const maxReachPct = 2.5 * atrPct * Math.sqrt(Math.max(5, holdDays) / 2);
+        if (!ohlcv || !price || !atrExErPct) return null;
+        const maxReachPct = 2.5 * atrExErPct * Math.sqrt(Math.max(5, holdDays) / 2);
         const cands = [];
         for (const z of (ohlcv.weeklyDzs || [])) {
           if (z.high < price && ((price - z.high) / price) * 100 <= maxReachPct) {
@@ -2233,39 +2335,92 @@
         return cands[0] || null;
       };
       const isBearSympathy = (candidateSetup === 'PEER-REACT' && peerReact && peerReact.direction === 'BEAR_SYMPATHY') || candidateSetup === 'MIRROR-SHORT';
-      const bestDownsideTarget = isBearSympathy ? pickDownsideDemand(expectedHoldDays) : null;
+      let bestDownsideTarget = isBearSympathy ? pickDownsideDemand(expectedHoldDays) : null;
+      let isOpenAir = false;
+      const low52w = (erData.low52w && erData.low52w > 0) ? erData.low52w : (ohlcv && ohlcv.low52w ? ohlcv.low52w : null);
+      if (isBearSympathy && bestDownsideTarget === null && low52w && price <= 1.03 * low52w && atrExEr > 0) {
+        isOpenAir = true;
+        bestDownsideTarget = { label: 'OpenAir', level: Math.max(0.01, price - 2.5 * atrExEr), isSynthetic: true };
+      }
 
-      // Reachable Overhead Supply Zone (+ secondary Wk/Day SZ & MTF Supply Confluence)
+      // Reachable Overhead Supply / Short Resistance (+ BlueSky Breakout for Longs at >=97% 52wHi)
       const pickNearestAnySupply = (zones) => {
-        if (!zones || !zones.length || !atr14 || !price) return null;
+        if (!zones || !zones.length || !atrExEr || !price) return null;
         const cands = zones
-          .filter(z => z.high >= price - 0.5 * atr14)
+          .filter(z => z.high >= price - 0.5 * atrExEr)
           .sort((a, b) => Math.abs(a.low - price) - Math.abs(b.low - price));
         return cands[0] || null;
       };
       const nearestWkSz = ohlcv ? pickNearestAnySupply(ohlcv.weeklySzs) : null;
       const nearestDaySz = ohlcv ? pickNearestAnySupply(ohlcv.dailySzs) : null;
-      const liveDailySz = ohlcv ? pickLiveSupply(ohlcv.dailySzs, expectedHoldDays) : null;
-      const liveWeeklySz = ohlcv ? pickLiveSupply(ohlcv.weeklySzs, expectedHoldDays) : null;
-      const bestSupply = [liveDailySz, liveWeeklySz].filter(Boolean).sort((a, b) => a.low - b.low)[0] || null;
-      const isMtfSupply = bestSupply !== null &&
+
+      let bestSupply = null;
+      let isBlueSky = false;
+      if (isBearSympathy && ohlcv && atrExEr > 0 && price > 0) {
+        // Short resistance: Wk/Day SZ AND strictly declining MA50/MA200 (ma < ma_20d_ago)
+        const resCandidates = [];
+        const pickShortResZone = (zones, tfTag, prio) => {
+          if (!zones || !zones.length) return;
+          const valid = zones
+            .filter(z => price <= z.high + 0.15 * atrExEr && (z.low - price) / atrExEr <= 1.0)
+            .sort((a, b) => Math.abs(a.low - price) - Math.abs(b.low - price));
+          const z = valid[0];
+          if (z) {
+            resCandidates.push({
+              ...z, tf: tfTag, label: `${tfTag} SZ`, priority: prio, isMa: false,
+              isTight: price <= z.high + 0.15 * atrExEr && price >= z.low - 0.75 * atrExEr
+            });
+          }
+        };
+        pickShortResZone(ohlcv.weeklySzs, 'Wk', 1);
+        pickShortResZone(ohlcv.dailySzs, 'Day', 2);
+        const ma50Declining = erData.ma50 && erData.ma50 > 0 && (ohlcv.ma50Prev20 ? erData.ma50 < ohlcv.ma50Prev20 : Boolean(ohlcv.ma50Declining));
+        const ma200Declining = erData.ma200 && erData.ma200 > 0 && (ohlcv.ma200Prev20 ? erData.ma200 < ohlcv.ma200Prev20 : Boolean(ohlcv.ma200Declining));
+        if (ma50Declining && price <= erData.ma50 + 0.15 * atrExEr && (erData.ma50 - price) / atrExEr <= 1.0) {
+          resCandidates.push({
+            tf: 'MA50', label: 'MA50', priority: 3, isMa: true, low: erData.ma50, high: erData.ma50,
+            date: '20d↓', isTight: price <= erData.ma50 + 0.15 * atrExEr && price >= erData.ma50 - 0.75 * atrExEr
+          });
+        }
+        if (ma200Declining && price <= erData.ma200 + 0.15 * atrExEr && (erData.ma200 - price) / atrExEr <= 1.0) {
+          resCandidates.push({
+            tf: 'MA200', label: 'MA200', priority: 4, isMa: true, low: erData.ma200, high: erData.ma200,
+            date: '20d↓', isTight: price <= erData.ma200 + 0.15 * atrExEr && price >= erData.ma200 - 0.75 * atrExEr
+          });
+        }
+        resCandidates.sort((a, b) => (a.isTight === b.isTight ? 0 : a.isTight ? -1 : 1) || a.priority - b.priority || Math.abs(a.low - price) - Math.abs(b.low - price));
+        bestSupply = resCandidates[0] || null;
+      } else {
+        const liveDailySz = ohlcv ? pickLiveSupply(ohlcv.dailySzs, expectedHoldDays) : null;
+        const liveWeeklySz = ohlcv ? pickLiveSupply(ohlcv.weeklySzs, expectedHoldDays) : null;
+        bestSupply = [liveDailySz, liveWeeklySz].filter(Boolean).sort((a, b) => a.low - b.low)[0] || null;
+        const high52w = (erData.high52w && erData.high52w > 0) ? erData.high52w : (ohlcv && ohlcv.high52w ? ohlcv.high52w : null);
+        if (!isBearSympathy && bestSupply === null && high52w && price >= 0.97 * high52w && atrExEr > 0) {
+          isBlueSky = true;
+          const bsPx = price + 2.5 * atrExEr;
+          bestSupply = { tf: 'BlueSky', label: 'BlueSky', low: bsPx, high: bsPx, date: '52wHi', isSynthetic: true };
+        }
+      }
+
+      const isMtfSupply = bestSupply !== null && !bestSupply.isSynthetic && !bestSupply.isMa &&
         ((bestSupply.tf === 'Wk' && nearestDaySz && zonesWithin1Atr(bestSupply, nearestDaySz)) ||
          (bestSupply.tf === 'Day' && nearestWkSz && zonesWithin1Atr(nearestWkSz, bestSupply)));
-      const supplyPct = (bestSupply && price > 0) ? Math.max(0, ((bestSupply.low - price) / price) * 100) : null;
-      const supplyLabel = bestSupply ? `${bestSupply.tf} SZ $${bestSupply.low.toFixed(1)}` : '-';
+      const supplyPct = (bestSupply && price > 0) ? ((bestSupply.low - price) / price) * 100 : null;
+      const supplyLabel = bestSupply
+        ? (bestSupply.isSynthetic ? 'BlueSky' : bestSupply.isMa ? `${bestSupply.tf} $${bestSupply.low.toFixed(1)}` : `${bestSupply.tf} SZ $${bestSupply.low.toFixed(1)}`)
+        : '-';
 
       const effectiveStructureMode = (structureMode === 'SHARES' && candidateSetup === 'CROSS-ER') ? 'CALL_CDS' : structureMode;
       const usesSharesMath = (effectiveStructureMode === 'SHARES');
 
-      const stopPx = usesSharesMath
+      // Symmetric StopPx floor using ATR_exER (min 1.0 ATR room from spot, never over-padded beyond 0.5 ATR from zone edge)
+      const stopPx = (atrExEr > 0 && price > 0)
         ? (isBearSympathy
-            ? ((bestSupply && atr14 > 0) ? bestSupply.high + 1.0 * atr14 : null)
-            : (candidateSetup === 'PEAD' && pm && pm.erGapLow > 0 && atr14 > 0)
-              ? Math.max(0.01, pm.erGapLow - 0.25 * atr14)
-              : ((bestSupport && atr14 > 0) ? Math.max(0.01, bestSupport.low - 1.0 * atr14) : null))
-        : (candidateSetup === 'MIRROR-SHORT')
-          ? ((bestSupply && atr14 > 0) ? bestSupply.high + 0.5 * atr14 : null)
-          : ((bestSupport && atr14 > 0) ? Math.max(0.01, bestSupport.low - 0.5 * atr14) : null);
+            ? (bestSupply ? Math.max(bestSupply.high + 0.5 * atrExEr, price + 1.0 * atrExEr) : null)
+            : (candidateSetup === 'PEAD' && pm && pm.erGapLow > 0)
+              ? Math.max(0.01, Math.min(pm.erGapLow - 0.25 * atrExEr, price - 1.0 * atrExEr))
+              : (bestSupport ? Math.max(0.01, Math.min(bestSupport.low - 0.5 * atrExEr, price - 1.0 * atrExEr)) : null))
+        : null;
 
       // Deterministic Monthly Expiry & Discrete OCC Strikes (Phase 1.3 — NEVER use expired ER dates)
       const todayEt = parseLocalDate(getEtTimeInfo(new Date()).dateStr);
@@ -2299,12 +2454,12 @@
       const sigmaShortPut = sigmaEff + 0.04; // +4 vol-pt OTM put skew
       const qYield = erData.divYield || 0;
 
-      // Early HardExitDate calc (used both by Shares <= 60d rule and Options Interim_NetRR)
+      // Early HardExitDate calc (always triggered for valid dte <= 60 or ExactExp > ErDate, excluding CROSS-ER in Options mode)
       const validFutureEr = !stalePastEr && erData.er_date !== 'N/A' && dte !== null && dte >= 0;
       const expCrossesEr = validFutureEr && exactExp !== '-' && exactExp > erData.er_date;
       const hardExitDateObj = usesSharesMath
         ? ((validFutureEr && dte <= 60) ? subtractTradingDays(erData.er_date, 1) : null)
-        : (validFutureEr && ((candidateSetup === 'PRE-ER' || isPreErWindow) || (candidateSetup !== 'CROSS-ER' && expCrossesEr)))
+        : (validFutureEr && candidateSetup !== 'CROSS-ER' && (dte <= 60 || expCrossesEr))
           ? subtractTradingDays(erData.er_date, 2)
           : null;
       const hardExitDate = hardExitDateObj ? formatLocalDate(hardExitDateObj) : '-';
@@ -2482,6 +2637,7 @@
       const missingSupplyTarget = (!isBearSympathy && netRR === null && bestSupply === null);
       const missingDemandTarget = (isBearSympathy && netRR === null && bestDownsideTarget === null);
       const missingHistPreOrAvg = (!usesSharesMath && (erData.preEr2wShrunkWin === null || erData.preEr2wMedian === null || erData.avg4Q === null));
+      const missingErDate = (erData.er_date === 'N/A' || dte === null);
 
       const minReqRR = usesSharesMath ? 2.0 : 1.5;
       const uncappedLowIvExempt = (!isVerticalSpread && (candidateSetup === 'PRE-ER' || candidateSetup === 'PEAD') && erData.ivRank !== null && erData.ivRank <= 35);
@@ -2494,7 +2650,8 @@
       if (unconfirmedNearEr) tier2Gaps.push(`Unconfirmed ER (DTE ${dte}d, PM/AH '-') — verify date/session`);
       if (missingExDivAmt) tier2Gaps.push(`ExDivAmt missing (${erData.exDivDate} before ${exactExp}) — check short call risk`);
       if (missingHistPreOrAvg) tier2Gaps.push('Missing Pre2W% or Avg4Q% history — verify prior ER drift on chart');
-      if (stalePastEr) tier2Gaps.push(`Stale ER date (${erData.er_date}, ${dte}d) — next earnings date not posted`);
+      if (stalePastEr || (dte !== null && dte < 0 && candidateSetup !== 'PEAD')) tier2Gaps.push(`Stale ER date (${erData.er_date}, ${dte}d) — next earnings date not posted`);
+      else if (missingErDate) tier2Gaps.push('Missing ER date — verify next earnings date before entry');
 
       const tier2Tooltip = tier2Gaps.length > 0
         ? `Validate Manually: ${tier2Gaps.map((g, i) => `${i + 1}) ${g}`).join('; ')}`
@@ -2503,8 +2660,8 @@
       const hasKnownBadNetRR = (netRR !== null && netRR < minReqRR) || failInterimRR;
       const highRvFlag = (rvExEr !== null && rvExEr > 90);
       const highRvScoreBlock = (rvExEr !== null && rvExEr > 100);
-      const supplyDistAtr = (bestSupply && atr14 > 0) ? (bestSupply.low - price) / atr14 : null;
-      const onTightSupply = supplyDistAtr !== null && supplyDistAtr >= -0.25 && supplyDistAtr <= 0.50;
+      const supplyDistAtr = (bestSupply && atrExEr > 0) ? (bestSupply.low - price) / atrExEr : null;
+      const onTightSupply = bestSupply !== null && Boolean(bestSupply.isTight);
       const zonePresentForMode = (candidateSetup === 'MIRROR-SHORT')
         ? (bestSupply !== null)
         : (candidateSetup === 'PEAD')
@@ -2547,12 +2704,13 @@
       const sectorRiskAmt = heat.sectorRisk.get(erData.sector || 'Unknown') || 0;
       const sectorFull = sectorTradesCount >= 2 || (accountSize > 0 && (sectorRiskAmt / accountSize) * 100 >= 2.5);
 
-      // Rebalanced 0-100 Scorecard with RS_Rank, MTF Confluence, D/W RSI, & Up/Down Vol Accumulation
+      // Rebalanced 0-100 Scorecard (Zero Cliff / Contraction / Expansion / Smooth MA Ramp / BlueSky-OpenAir Capped)
       const rsRank = (item.rsRank !== undefined && item.rsRank !== null) ? item.rsRank : (rsRankMap.has(ticker) ? rsRankMap.get(ticker) : null);
       const rsRaw = (item.rsRaw !== undefined && item.rsRaw !== null) ? item.rsRaw : (rsRawMap.has(ticker) ? rsRawMap.get(ticker) : null);
       const dailyRsi14 = ohlcv ? (ohlcv.dailyRsi14 !== undefined ? ohlcv.dailyRsi14 : ohlcv.rsi14) : null;
       const weeklyRsi14 = ohlcv ? (ohlcv.weeklyRsi14 !== undefined ? ohlcv.weeklyRsi14 : null) : null;
       const upDownVol20 = ohlcv ? (ohlcv.upDownVol20 !== undefined ? ohlcv.upDownVol20 : null) : null;
+      const upDownVol60 = ohlcv ? (ohlcv.upDownVol60 !== undefined ? ohlcv.upDownVol60 : upDownVol20) : null;
 
       let earnedPts = 0;
       let availWeight = 0;
@@ -2563,34 +2721,51 @@
         }
       };
 
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const maSmoothPts = (isShortSide) => {
+        const rsEff = rsRank === null ? 50 : (isShortSide ? 100 - rsRank : rsRank);
+        return Math.round(7 + 9 * clamp((rsEff - 50) / 35, 0, 1));
+      };
       const rsPtsLong = () => (rsRank === null ? 0 : rsRank >= 80 ? 25 : rsRank >= 65 ? 18 : rsRank >= 50 ? 10 : 0);
       const rsPtsShort = () => (rsRank === null ? 0 : rsRank <= 20 ? 25 : rsRank <= 35 ? 18 : rsRank <= 50 ? 10 : 0);
       const supportConfluencePts = (forSwing = true) => {
         if (!bestSupport) return 0;
-        if (forSwing && (distAtr === null || distAtr < -0.25 || distAtr > 0.75)) return 0;
+        if (forSwing) {
+          const validZoneSup = bestSupport.isZone
+            ? (price >= bestSupport.low - 0.15 * atrExEr && distAtr <= 0.75)
+            : (distAtr !== null && distAtr >= -0.15 && distAtr <= 0.75);
+          if (!validZoneSup) return 0;
+        }
         if (isMtfSupport) return 25;
         if (bestSupport.label === 'Wk DZ') return 22;
         if (bestSupport.label === 'Day DZ') return 18;
-        if (bestSupport.label === 'MA50' || bestSupport.label === 'MA200') {
-          return (rsRank !== null && rsRank >= 70) ? 14 : 7;
-        }
+        if (bestSupport.label === 'MA50' || bestSupport.label === 'MA200') return maSmoothPts(false);
         return 14;
       };
-      const trendVolPts = (isShortSide) => {
+      const trendVolPts = (isShortSide, setupKind = 'PULLBACK') => {
         let p = 0;
         if (isShortSide) {
           if (wkTrend === 'DOWN' && (weeklyRsi14 === null || weeklyRsi14 <= 50)) p += 10;
-          if (upDownVol20 !== null && upDownVol20 <= 0.80) p += 5;
         } else {
           if (wkTrend === 'UP' && (weeklyRsi14 === null || weeklyRsi14 >= 50)) p += 10;
-          if (upDownVol20 !== null && upDownVol20 >= 1.25) p += 5;
+        }
+        if (setupKind === 'EXPANSION') {
+          const hasExpVol = (ohlcv && ohlcv.maxVolLast3d !== undefined && ohlcv.avgVol20 > 0 && ohlcv.maxVolLast3d >= 1.5 * ohlcv.avgVol20) ||
+            (pm && pm.daysSinceEr <= 3 && pm.erRelVol >= 1.5);
+          if (hasExpVol) p += 5;
+        } else {
+          const flowOk = upDownVol60 !== null && (isShortSide ? upDownVol60 <= 0.85 : upDownVol60 >= 1.15);
+          const contrOk = ohlcv && ohlcv.avgVol5 !== undefined && ohlcv.avgVol20 > 0 && ohlcv.avgVol5 < ohlcv.avgVol20;
+          if (flowOk && contrOk) p += 5;
         }
         return p;
       };
       const rebalRrPts = () => {
         if (netRR === null) return 8; // conservative Tier-2 floor (+8 minus 4 haircut = +4 net, cap 78)
-        if (usesSharesMath) return netRR >= 3.0 ? 25 : netRR >= 2.5 ? 20 : netRR >= 2.0 ? 14 : 0;
-        return netRR >= 2.5 ? 25 : netRR >= 1.8 ? 18 : netRR >= 1.5 ? 12 : 0;
+        let pts = 0;
+        if (usesSharesMath) pts = netRR >= 3.0 ? 25 : netRR >= 2.5 ? 20 : netRR >= 2.0 ? 14 : 0;
+        else pts = netRR >= 2.5 ? 25 : netRR >= 1.8 ? 18 : netRR >= 1.5 ? 12 : 0;
+        return (isBlueSky || isOpenAir) ? Math.min(18, pts) : pts;
       };
       const hasVolData = (erData.ivRank !== null || ivMinusRvExEr !== null);
       const volEdgePts = (maxPts) => {
@@ -2600,8 +2775,8 @@
       };
       const qualityVolPts = () => {
         if (usesSharesMath) {
-          if (atrPct !== null && atrPct <= 4.5 && avgVol >= 2000000) return 10;
-          if (atrPct !== null && atrPct <= 6.5 && avgVol >= 1000000) return 5;
+          if (atrExErPct !== null && atrExErPct >= 2.0 && atrExErPct <= 5.0 && avgVol >= 2000000) return 10;
+          if (atrExErPct !== null && (atrExErPct < 2.0 || (atrExErPct > 5.0 && atrExErPct <= 6.5)) && avgVol >= 1000000) return 5;
           return 0;
         }
         return volEdgePts(10);
@@ -2611,30 +2786,33 @@
         if (bestSupport.label === 'Wk DZ') return isMtfSupport ? wWk : Math.round(wWk * 0.9);
         if (bestSupport.label === 'Day DZ') return Math.round(wDay * (bestSupport.highVolDep ? 1.0 : 0.75));
         if (bestSupport.label === 'MA50' || bestSupport.label === 'MA200') {
-          return (rsRank !== null && rsRank >= 70) ? wOther : Math.round(wOther * 0.5);
+          return Math.round((maSmoothPts(false) / 25) * wWk);
         }
         return wOther;
       };
       const trendPts = wkTrend === 'UP' ? 15 : wkTrend === 'FLAT' ? 6 : 0;
-      const rrPts = netRR === null ? 6 : usesSharesMath
-        ? (netRR >= 3.0 ? 15 : netRR >= 2.5 ? 11 : netRR >= 2.0 ? 7 : 0)
-        : (netRR >= 2.5 ? 15 : netRR >= 1.8 ? 10 : netRR >= 1.5 ? 6 : 0);
+      const rrPts = netRR === null ? 6 : (() => {
+        const raw = usesSharesMath
+          ? (netRR >= 3.0 ? 15 : netRR >= 2.5 ? 11 : netRR >= 2.0 ? 7 : 0)
+          : (netRR >= 2.5 ? 15 : netRR >= 1.8 ? 10 : netRR >= 1.5 ? 6 : 0);
+        return (isBlueSky || isOpenAir) ? Math.min(11, raw) : raw;
+      })();
 
       const activeScoringType = (candidateSetup !== 'NONE' && candidateSetup !== 'QUARANTINE')
         ? candidateSetup
-        : (dte === null || dte > 30)
+        : (dte === null || dte < 0 || dte >= 22)
           ? 'SWING'
           : (isCrossErWindow ? 'CROSS-ER' : 'PRE-ER');
 
       if (activeScoringType === 'SWING') {
         addBucket(25, rsPtsLong(), rsRank !== null);
         addBucket(25, supportConfluencePts(true), true);
-        addBucket(15, trendVolPts(false), true);
+        addBucket(15, trendVolPts(false, 'PULLBACK'), true);
         addBucket(25, rebalRrPts(), true);
         addBucket(10, qualityVolPts(), usesSharesMath || hasVolData);
       } else if (activeScoringType === 'PRE-ER') {
         addBucket(20, supportPts(20, 16, 10), true);
-        addBucket(15, trendPts, true);
+        addBucket(15, trendVolPts(false, 'PULLBACK'), true);
         addBucket(20, usesSharesMath ? Math.round(rsPtsLong() * 0.8) : volEdgePts(20), usesSharesMath ? (rsRank !== null) : hasVolData);
         addBucket(10, impOverAvg4Q !== null ? (impOverAvg4Q <= 1.0 ? 10 : impOverAvg4Q <= 1.25 ? 5 : 0) : 0, impOverAvg4Q !== null);
         addBucket(15, rrPts, true);
@@ -2652,23 +2830,23 @@
         addBucket(5, (dte !== null && dte >= 2 && dte <= 7) ? 5 : 0, dte !== null);
       } else if (activeScoringType === 'PEER-REACT') {
         addBucket(20, supportPts(20, 16, 10), true);
-        addBucket(15, trendPts, true);
+        addBucket(15, trendVolPts(isBearSympathy, 'EXPANSION'), true);
         addBucket(15, usesSharesMath ? Math.round((isBearSympathy ? rsPtsShort() : rsPtsLong()) * 0.6) : volEdgePts(15), usesSharesMath ? (rsRank !== null) : hasVolData);
         addBucket(10, (impOverAvg4Q !== null && impOverAvg4Q <= 1.15) ? 10 : 0, impOverAvg4Q !== null);
         addBucket(15, rrPts, true);
         addBucket(25, peerReact ? ((peerReact.r_resid >= 0.65 ? 20 : 12) + (peerReact.tdSincePeer <= 1 ? 5 : 0)) : 0, true);
       } else if (activeScoringType === 'PEAD') {
         addBucket(20, peadGapHold ? 20 : supportPts(20, 16, 10), true);
-        addBucket(15, trendPts, true);
+        addBucket(15, trendVolPts(false, 'EXPANSION'), true);
         addBucket(25, usesSharesMath ? rsPtsLong() : (((erData.ivRank !== null && erData.ivRank <= 25) || (ivMinusRvExEr !== null && ivMinusRvExEr <= 0)) ? 25 : 0), usesSharesMath ? (rsRank !== null) : hasVolData);
         addBucket(20, (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.5) ? 20 : (pm && pm.gapMovePct >= 4 && pm.erRelVol >= 2.0) ? 12 : 0, true);
         addBucket(15, rrPts, true);
         addBucket(5, (pm && pm.daysSinceEr >= 1 && pm.daysSinceEr <= 3) ? 5 : 0, true);
       } else if (activeScoringType === 'MIRROR-SHORT') {
-        const szPts = isMtfSupply ? 25 : bestSupply ? (bestSupply.tf === 'Wk' ? 22 : 18) : 0;
+        const szPts = isMtfSupply ? 25 : bestSupply ? (bestSupply.tf === 'Wk' ? 22 : bestSupply.tf === 'Day' ? 18 : maSmoothPts(true)) : 0;
         addBucket(25, rsPtsShort(), rsRank !== null);
         addBucket(25, szPts, true);
-        addBucket(15, trendVolPts(true), true);
+        addBucket(15, trendVolPts(true, 'PULLBACK'), true);
         addBucket(25, rebalRrPts(), true);
         addBucket(10, qualityVolPts(), usesSharesMath || hasVolData);
       }
@@ -2678,7 +2856,7 @@
       // Universal Penalties: Daily Chase ONLY (> 72 longs, < 28 shorts; EXEMPT PEAD; NEVER penalize Weekly RSI)
       if (activeScoringType === 'MIRROR-SHORT' || isBearSympathy) {
         if (dailyRsi14 !== null && dailyRsi14 < 28) score -= 10;
-        if (supplyDistAtr !== null && supplyDistAtr > 0.50) score -= 6;
+        if (supplyDistAtr !== null && supplyDistAtr > 0.75) score -= 6;
       } else {
         if (activeScoringType !== 'PEAD' && dailyRsi14 !== null && dailyRsi14 > 72) score -= 10;
         if (distAtr !== null && distAtr > 0.50) score -= 6;
@@ -2687,23 +2865,20 @@
       if (sectorTradesCount >= 2) score -= 10;
       score -= 4 * tier2Gaps.length;
 
-      // Soft ±5 tie-breaker modifier from recent analyst revisions (neutral 0 if unavailable)
+      // Clean 2:1 analyst revision majority (±5 pts; dropped ptMedian >= supplyTarget block)
       const supplyTargetPx = bestSupply ? bestSupply.low : null;
       let analystAdj = 0;
       if (isBearSympathy) {
-        if (analyst.revDown >= 2 && analyst.revDown > analyst.revUp) analystAdj = 5;
-        else if (analyst.revUp >= 2 && analyst.revUp > analyst.revDown) analystAdj = -5;
+        if (analyst.revDown >= 2 && analyst.revDown >= 2 * analyst.revUp) analystAdj = 5;
+        else if (analyst.revUp >= 2 && analyst.revUp >= 2 * analyst.revDown) analystAdj = -5;
       } else {
-        if (analyst.revUp >= 2 && analyst.revUp > analyst.revDown && analyst.ptMedian !== null && (supplyTargetPx !== null ? analyst.ptMedian >= supplyTargetPx : analyst.ptMedian > price)) {
-          analystAdj = 5;
-        } else if (analyst.revDown >= 2 && analyst.revDown > analyst.revUp) {
-          analystAdj = -5;
-        }
+        if (analyst.revUp >= 2 && analyst.revUp >= 2 * analyst.revDown) analystAdj = 5;
+        else if (analyst.revDown >= 2 && analyst.revDown >= 2 * analyst.revUp) analystAdj = -5;
       }
       score += analystAdj;
 
       score = Math.max(0, Math.min(100, Math.round(score)));
-      if (netRR === null) score = Math.min(score, 78); // Cap NetRR === null at max Score 78
+      if (netRR === null) score = Math.min(score, 78); // Cap true missing targets at max Score 78
 
       const score70Eligible = benchmarkState.regime !== 'RED' &&
         !hasTier1Block &&
@@ -2743,22 +2918,22 @@
         if (avgVol < 1000000) fails.push({ tag: 'Vol<1M', msg: `Avg30 Vol ${Math.round(avgVol).toLocaleString()} < 1,000,000` });
         if (highRvScoreBlock) fails.push({ tag: 'HighRV', msg: `RV_exER ${rvExEr.toFixed(1)}% > 100% excluded from Ready / Score>70+` });
         if (candidateSetup === 'MIRROR-SHORT') {
-          if (bestSupply === null) fails.push({ tag: 'NoSupZone', msg: 'No reachable overhead Supply Zone' });
-          if (supplyDistAtr !== null && supplyDistAtr > 0.50) fails.push({ tag: 'SupDist>0.5', msg: `Supply DistATR ${supplyDistAtr.toFixed(2)} > +0.50` });
-          if (supplyDistAtr !== null && supplyDistAtr < -0.25) fails.push({ tag: 'SupDist<-0.25', msg: `Supply DistATR ${supplyDistAtr.toFixed(2)} < -0.25` });
+          if (bestSupply === null) fails.push({ tag: 'NoSupZone', msg: 'No reachable overhead Supply / declining MA resistance' });
+          if (supplyDistAtr !== null && supplyDistAtr > 0.75) fails.push({ tag: 'SupDist>0.75', msg: `Resistance DistATR ${supplyDistAtr.toFixed(2)} > +0.75` });
+          if (bestSupply !== null && price > bestSupply.high + 0.15 * atrExEr) fails.push({ tag: 'SupBreach', msg: `Price $${price.toFixed(2)} > Resistance High + 0.15 ATR` });
           if (supCollision) fails.push({ tag: 'SupCollision', msg: `Support collision: ${supCollisionDetail}` });
           if (stopTooWide) fails.push({ tag: 'Stop>15%', msg: `Stop distance ${stopDistPct.toFixed(1)}% > 15%` });
           if (zeroSizeBlock) fails.push({ tag: usesSharesMath ? 'Shares=0' : 'Lots=0', msg: usesSharesMath ? `0 shares fits ${isBearSympathy ? '10%' : '25%'} cap / risk budget` : 'Risk-capped size = 0 lots' });
           if (netRR !== null && netRR < minReqRR) fails.push({ tag: `NetRR<${minReqRR.toFixed(1)}`, msg: `Net R:R ${netRR.toFixed(2)}x < ${minReqRR.toFixed(2)}x` });
           if (failInterimRR) fails.push({ tag: 'InterimRR<1.2', msg: `15d Interim R:R ${interimNetRR.toFixed(2)}x < 1.20x` });
         } else {
-          if (bestSupport === null) fails.push({ tag: 'NoSup', msg: 'No support within [-0.25, +1.0] ATR14' });
+          if (bestSupport === null) fails.push({ tag: 'NoSup', msg: 'No support within valid ATR_exER bounds' });
           if (stopTooWide) fails.push({ tag: 'Stop>15%', msg: `Stop distance ${stopDistPct.toFixed(1)}% > 15%` });
           if (zeroSizeBlock) fails.push({ tag: usesSharesMath ? 'Shares=0' : (effectiveStructureMode === 'COLLAR_MP' && oneLotCapPct > 25) ? 'Cap>25%' : 'Lots=0', msg: usesSharesMath ? '0 shares fits 25% cap / risk budget' : (effectiveStructureMode === 'COLLAR_MP' && oneLotCapPct > 25) ? `1 lot cap ${oneLotCapPct.toFixed(1)}% > 25%` : 'Risk-capped size = 0 lots' });
           if (netRR !== null && netRR < minReqRR) fails.push({ tag: `NetRR<${minReqRR.toFixed(1)}`, msg: `Net R:R ${netRR.toFixed(2)}x < ${minReqRR.toFixed(2)}x` });
           if (failInterimRR) fails.push({ tag: 'InterimRR<1.2', msg: `15d Interim R:R ${interimNetRR.toFixed(2)}x < 1.20x` });
-          if (distAtr !== null && distAtr > 0.50) fails.push({ tag: 'Dist>0.5', msg: `DistATR ${distAtr.toFixed(2)} > +0.50` });
-          if (distAtr !== null && distAtr < -0.25) fails.push({ tag: 'Dist<-0.25', msg: `DistATR ${distAtr.toFixed(2)} < -0.25` });
+          if (bestSupport !== null && !onTightSupport && distAtr !== null && distAtr > 0.50) fails.push({ tag: 'Dist>0.5', msg: `DistATR ${distAtr.toFixed(2)} > +0.50` });
+          if (bestSupport !== null && !bestSupport.isZone && distAtr !== null && distAtr < -0.15) fails.push({ tag: 'Dist<-0.15', msg: `DistATR ${distAtr.toFixed(2)} < -0.15` });
           if (benchmarkState.regime === 'RED') fails.push({ tag: 'RegimeRED', msg: 'Regime RED halts new longs' });
           else if (isPreErWindow && wkTrend === 'DOWN') fails.push({ tag: 'WkDOWN', msg: 'Weekly Trend DOWN blocks PRE-ER' });
           else if (isCrossErWindow && impOverAvg4Q !== null && impOverAvg4Q > 1.15) fails.push({ tag: 'Imp>1.15x', msg: `Imp/Avg4Q ${impOverAvg4Q.toFixed(2)}x > 1.15x` });
@@ -2769,6 +2944,8 @@
       }
 
       const tickerFlags = [];
+      if (isBlueSky) tickerFlags.push('BlueSky');
+      if (isOpenAir) tickerFlags.push('OpenAir');
       if (structureMode === 'SHARES' && candidateSetup === 'CROSS-ER') tickerFlags.push('Use Options (ER Gap)');
       if ((isBearSympathy && avgVol < 5000000) || (!usesSharesMath && avgVol < 2000000)) tickerFlags.push('LowVol');
       if (!isBearSympathy) {
@@ -2787,9 +2964,16 @@
 
       const formatZoneRange = (tfTag, z) => z ? `${tfTag} $${z.low.toFixed(2)}-$${z.high.toFixed(2)} (${z.date})` : null;
       const supRangeParts = [formatZoneRange('Wk DZ', nearestWkDz), formatZoneRange('Day DZ', nearestDayDz)].filter(Boolean);
-      const supFullTooltip = [bestSupport ? bestSupport.detail : 'No support within [-0.25, +1.0] ATR14', supRangeParts.join(' | ')].filter(Boolean).join(' || ');
+      const supFullTooltip = [bestSupport ? bestSupport.detail : 'No support within valid ATR_exER bounds', supRangeParts.join(' | ')].filter(Boolean).join(' || ');
       const szRangeParts = [formatZoneRange('Wk SZ', nearestWkSz), formatZoneRange('Day SZ', nearestDaySz)].filter(Boolean);
-      const szFullTooltip = [szRangeParts.join(' | ')].filter(Boolean).join(' || ') || 'No overhead Supply Zone';
+      const szExtraNote = isBlueSky
+        ? `BlueSky Breakout Target (price >= 97% 52wHi): +2.5 ATR_exER ($${bestSupply.low.toFixed(2)})`
+        : isOpenAir
+          ? `OpenAir Breakdown Target (price <= 103% 52wLo): -2.5 ATR_exER ($${bestDownsideTarget.level.toFixed(2)})`
+          : (isBearSympathy && bestDownsideTarget)
+            ? `Downside Target: ${bestDownsideTarget.label} $${bestDownsideTarget.level.toFixed(2)}`
+            : '';
+      const szFullTooltip = [szExtraNote, szRangeParts.join(' | ')].filter(Boolean).join(' || ') || 'No overhead Supply Zone';
 
       const secondaryDzObj = (bestSupport && bestSupport.label === 'Wk DZ')
         ? (nearestDayDz ? { tag: 'Day', z: nearestDayDz } : null)
@@ -2838,6 +3022,7 @@
         dailyRsi14,
         weeklyRsi14,
         upDownVol20,
+        upDownVol60,
         isMtfSupport,
         isMtfSupply,
         nearestWkDz,
@@ -2914,7 +3099,13 @@
         analystAdj,
         rsi14: dailyRsi14,
         atr14,
+        atrExEr,
         atrPct,
+        atrExErPct,
+        onTightSupport,
+        onTightSupply,
+        isBlueSky,
+        isOpenAir,
         ma50Ratio: erData.ma50 && price > 0 ? ((price - erData.ma50) / erData.ma50) * 100 : null,
         ma200Ratio: erData.ma200 && price > 0 ? ((price - erData.ma200) / erData.ma200) * 100 : null,
         industry: erData.industry || '-',
@@ -3092,9 +3283,10 @@
         const mtfSupPill = r.isMtfSupport ? '<span class="mtf-pill" title="Wk + Day Demand Zone nested <= 1.0 ATR">MTF</span>' : '';
         const supLine1 = r.distAtr !== null ? `${escapeHtml(r.supportLabel)} (${r.distAtr.toFixed(2)})${mtfSupPill}` : '-';
         let supSubHtml = '';
-        if (r.secondaryDzObj && r.atr14 > 0 && r.price > 0) {
+        const atrDisp = r.atrExEr || r.atr14;
+        if (r.secondaryDzObj && atrDisp > 0 && r.price > 0) {
           const z = r.secondaryDzObj.z;
-          const relAtr = (z.high - r.price) / r.atr14;
+          const relAtr = (z.high - r.price) / atrDisp;
           const dimCls = Math.abs(relAtr) > 3.0 ? 'sub-zone-dim' : '';
           supSubHtml = `<div class="sub-zone ${dimCls}">${r.secondaryDzObj.tag}: $${z.high.toFixed(1)} (${relAtr.toFixed(1)} ATR)</div>`;
         }
@@ -3102,7 +3294,7 @@
         const supCsv = [r.distAtr !== null ? `${r.supportLabel} (${r.distAtr.toFixed(2)})${r.isMtfSupport ? ' MTF' : ''}` : '-', r.supRangeParts.join(' | ')].filter(Boolean).join(' ; ');
 
         const strikeTitle = r.usesSharesMath
-          ? `Entry $${r.price.toFixed(2)} | Stop ${r.stopDistPct !== null ? r.stopDistPct.toFixed(1) + '%' : '-'} | Target +${r.supplyPct !== null ? r.supplyPct.toFixed(1) + '%' : '-'} | -15% Gap Stress: -$${Math.round(Math.abs(r.gapStress15)).toLocaleString()}`
+          ? `Entry $${r.price.toFixed(2)} | Stop ${r.stopDistPct !== null ? r.stopDistPct.toFixed(1) + '%' : '-'} | ${r.isBearSympathy ? 'Resistance' : 'Target'} ${r.supplyPct !== null ? (r.supplyPct >= 0 ? '+' : '') + r.supplyPct.toFixed(1) + '%' : '-'} | -15% Gap Stress: -$${Math.round(Math.abs(r.gapStress15)).toLocaleString()}`
           : `StructureCost%: ${r.optCostPct.toFixed(2)}% | Dubinsky-Johannes BS Estimate (r=0.0445)`;
         const lotsDisplay = r.usesSharesMath ? `<b>${r.shares} sh</b>` : `<b>${r.lots}</b>`;
         const riskCapDisplay = r.usesSharesMath
@@ -3116,17 +3308,18 @@
 
         const mtfSzPill = r.isMtfSupply ? '<span class="mtf-pill" title="Wk + Day Supply Zone nested <= 1.0 ATR">MTF</span>' : '';
         const supAtrText = r.supplyDistAtr !== null ? ` | ${r.supplyDistAtr.toFixed(2)} ATR` : '';
-        const supPctLine1 = r.supplyPct !== null ? `${escapeHtml(r.supplyLabel)} (+${r.supplyPct.toFixed(1)}%${supAtrText})${mtfSzPill}` : '-';
+        const supPctStr = r.supplyPct !== null ? `${r.supplyPct >= 0 ? '+' : ''}${r.supplyPct.toFixed(1)}%` : '';
+        const supPctLine1 = r.supplyPct !== null ? `${escapeHtml(r.supplyLabel)} (${supPctStr}${supAtrText})${mtfSzPill}` : '-';
         let szSubHtml = '';
-        if (r.secondarySzObj && r.atr14 > 0 && r.price > 0) {
+        if (r.secondarySzObj && atrDisp > 0 && r.price > 0) {
           const z = r.secondarySzObj.z;
           const pct = ((z.low - r.price) / r.price) * 100;
-          const sAtr = (z.low - r.price) / r.atr14;
+          const sAtr = (z.low - r.price) / atrDisp;
           const dimCls = Math.abs(sAtr) > 3.0 ? 'sub-zone-dim' : '';
           szSubHtml = `<div class="sub-zone ${dimCls}">${r.secondarySzObj.tag}: $${z.low.toFixed(1)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% | ${sAtr.toFixed(1)} ATR)</div>`;
         }
         const supPctCellHtml = `<div>${supPctLine1}</div>${szSubHtml}`;
-        const supPctCsv = [r.supplyPct !== null ? `${r.supplyLabel} (+${r.supplyPct.toFixed(1)}%${supAtrText})${r.isMtfSupply ? ' MTF' : ''}` : '-', r.szRangeParts.join(' | ')].filter(Boolean).join(' ; ');
+        const supPctCsv = [r.supplyPct !== null ? `${r.supplyLabel} (${supPctStr}${supAtrText})${r.isMtfSupply ? ' MTF' : ''}` : '-', r.szRangeParts.join(' | ')].filter(Boolean).join(' ; ');
 
         const rrTitle = r.interimNetRR !== null
           ? `Term R:R: ${r.netRR !== null ? r.netRR.toFixed(2) + 'x' : '-'} | 15d Interim R:R: ${r.interimNetRR.toFixed(2)}x`
@@ -3136,7 +3329,7 @@
         const shortInd = r.industry.length > 18 ? r.industry.slice(0, 17) + '…' : r.industry;
         const flagsHtml = r.tickerFlags.length > 0
           ? r.tickerFlags.map(f => {
-              const cls = (r.isBearSympathy && f === 'PT-Cut') ? 'badge-confirm' : 'badge-warn';
+              const cls = ((r.isBearSympathy && f === 'PT-Cut') || f === 'BlueSky' || f === 'OpenAir') ? 'badge-confirm' : 'badge-warn';
               return `<span class="badge ${cls}">${escapeHtml(f)}</span>`;
             }).join('')
           : '<span style="color:var(--muted-text);">-</span>';
@@ -3198,8 +3391,8 @@
             <b>AvgVol30:</b> ${escapeHtml(avgVolDisplay)} |
             <b>MA50%:</b> ${r.ma50Ratio !== null ? r.ma50Ratio.toFixed(1) + '%' : '-'} |
             <b>MA200%:</b> ${r.ma200Ratio !== null ? r.ma200Ratio.toFixed(1) + '%' : '-'} |
-            <b>RSI D/W:</b> ${dRsiStr} / ${wRsiStr} | <b>Up/DnVol20:</b> ${r.upDownVol20 !== null ? r.upDownVol20 + 'x' : '-'} |
-            <b>ATR14:</b> $${r.atr14 ? r.atr14.toFixed(2) : '-'} (${r.atrPct ? r.atrPct.toFixed(1) + '%' : '-'}) |
+            <b>RSI D/W:</b> ${dRsiStr} / ${wRsiStr} | <b>Up/DnVol60:</b> ${r.upDownVol60 !== null ? r.upDownVol60 + 'x' : '-'} |
+            <b>ATR_exER:</b> $${r.atrExEr ? r.atrExEr.toFixed(2) : '-'} (${r.atrExErPct ? r.atrExErPct.toFixed(1) + '%' : '-'}) |
             <b>Analyst PT (90d):</b> ${escapeHtml(r.ptCount > 0 ? ptTooltip : 'None')} |
             <b>Zones:</b> ${escapeHtml([r.supRangeParts.join(' | '), r.szRangeParts.join(' | ')].filter(Boolean).join(' || ') || '-')} |
             <b>Shrunk Pre2W Win:</b> ${r.preEr2wShrunkWin !== null ? r.preEr2wShrunkWin.toFixed(0) + '% (Med ' + (r.preEr2wMedian !== null ? r.preEr2wMedian.toFixed(1) + '%' : '-') + ')' : '-'} |
