@@ -520,7 +520,7 @@
     <div class="progress-bar-container">
       <div class="progress-bar-fill" id="progressBarFill"></div>
     </div>
-    <div class="progress-text" id="progressText">0 / 832</div>
+    <div class="progress-text" id="progressText">0 / 791</div>
   </div>
 
   <div id="table-wrapper">
@@ -559,7 +559,8 @@
   </div>
 
   <script>
-    const tickers = [ 'MAR', 'PCTY', 'HAS', 'HLT', 'EXLS', 'TW', 'GIB', 'NSRGY', 'DXC', 'PAYC', 'WIT', 'RHHBY', 'CTSH', 'EPAM', 'ACN', 'DASTY', 'INFY', 'ASO', 'MA', 'GLOB', 'KTB', 'CHH', 'LAMR', 'ABM', 'IHG', 'V', 'CTAS', 'ADP', 'CME', 'MAS', 'WEX', 'RANJY', 'ELV', 'H', 'ALL', 'WH', 'HEINY', 'KD', 'ACI', 'GIII', 'AXP', 'IT', 'EXEL', 'SDZNY', 'TJX', 'PTC', 'VMC', 'TD', 'SMG', 'NVS', 'UPS', 'COST', 'TTC', 'TRV', 'FMX', 'DOCS', 'HQY', 'ANF', 'COKE', 'CAH', 'PAYX', 'AIG', 'CNA', 'PCOR', 'MEDP', 'BSY', 'VEEV', 'MCY', 'PEP', 'VIK', 'MSBC', 'URBN', 'MSCI', 'EIX', 'BPOP', 'GO', 'MFC', 'SXYAY', 'FITB', 'HD', 'SONY', 'WBD', 'VFC', 'FBIN', 'EBAY', 'AXTA', 'ARHS', 'NUE', 'APPN', 'CSGP', 'ZION', 'FAF', 'NOC', 'SOLS', 'MANH', 'BNS', 'DOCU', 'BUD', 'RYAN', 'KVYO', 'CVX', 'PPG', 'INTU', 'WM', 'TNL', 'COP', 'CVS', 'NCNO', 'MNDY', 'GWRE', 'STZ', 'LMT', 'ASND', 'LOGI', 'ULS', 'KDP', 'APPF', 'LEVI', 'SITE', 'UNP', 'MLM', 'ITW', 'SLF', 'LRLCY', 'MCD', 'CASY', 'ORI', 'MNST', 'HUBS', 'PAG', 'MORN', 'TEAM', 'ASAN', 'FDX', 'GWW', 'CART', 'ETSY', 'HALO', 'BLK', 'CM', 'UNH', 'PINS', 'RY', 'KMB', 'CDW', 'WMT', 'TSN', 'ODFL', 'CHD', 'NOW', 'AZO', 'ADSK', 'HXL', 'PR', 'NIQ', 'FICO', 'QSR', 'SLB', 'GD', 'CHKP', 'NDAQ', 'PVH', 'SN', 'RDY', 'MSI', 'WSM', 'EQH', 'CSL', 'BJ', 'WSO', 'TPB', 'RH', 'XEL', 'NXPI', 'RBLX', 'RF', 'MET', 'SAM', 'MMM', 'BMO', 'TOST', 'BP', 'ULTA', 'TM', 'ROST', 'FAST', 'NSC', 'ED', 'FOXA', 'WDAY', 'CHDN', 'NKE', 'CAI', 'CBOE', 'TMO', 'ROKU', 'ILMN', 'MSGS', 'RCL', 'CCL', 'TREE', 'NTRA', 'AZN', 'HBAN', 'AAP', 'ALLY', 'TSLA', 'EADSY', 'RXO', 'ADBE', 'BLMN', 'DHR', 'CHYM', 'DDS', 'STLD', 'SBUX', 'CMI', 'EA', 'ABNB', 'LYV', 'ALV', 'MCK', 'AER', 'SGRY', 'ZTS', 'KR', 'CLF', 'COTY', 'SPCX', 'CB', 'SHW', 'SJM', 'HON', 'GGB', 'BBY', 'ELF', 'A', 'HMC', 'CPRT', 'DKNG', 'SO', 'PNC', 'LYFT', 'USB', 'USFD', 'YUM', 'BNY', 'BDRFY', 'AWI', 'VTRS', 'RNG', 'KRMN', 'TFC', 'DT', 'XOM', 'PAGS', 'XPO', 'IOT', 'CFG', 'ZG', 'CL', 'AEP', 'AOS', 'GDDY', 'SHEL', 'DLO', 'W', 'PCG', 'CVLT', 'NTSK', 'PGR', 'CARR', 'TXN', 'TRP', 'DUK', 'LII', 'CPAY', 'TDG', 'BAH', 'KMI', 'COMP', 'AS', 'ESTC', 'SPHR', 'ZS', 'TRIP', 'DGX', 'BBIO', 'KO', 'MTDR', 'IDXX', 'CHWY', 'LLY', 'DIS', 'MOH', 'ECHO', 'MCO', 'ROL', 'KFY', 'UPWK', 'SWKS', 'JHX', 'EMR', 'DRI', 'RBGLY', 'RPM', 'TRGP', 'Z', 'MDB', 'PLNT', 'LIN', 'PEN', 'LAZ', 'EXP', 'BC', 'FIG', 'MCHP', 'COR', 'PNFP', 'HRB', 'GTLB', 'FOUR', 'NSIT', 'URI', 'NCLH', 'HAL', 'DEO', 'FIVE', 'PG', 'CNC', 'AAPL', 'BAM', 'FHN', 'EXC', 'MPLX', 'GOOS', 'SIG', 'ARES', 'GH', 'CRM', 'ENB', 'AMGN', 'PSA', 'CAKE', 'BTI', 'COLM', 'LH', 'LOW', 'WGO', 'HRL', 'AMZN', 'ECL', 'MRK', 'ZBH', 'TAP', 'PATH', 'CLH', 'SEDG', 'MTB', 'MNRO', 'CLOV', 'ORLY', 'KHC', 'SNAP', 'SYY', 'GS', 'CBRL', 'OKE', 'RHI', 'STC', 'IPAR', 'SG', 'NU', 'RDDT', 'CBRE', 'GMED', 'GSAT', 'PODD', 'HUM', 'EL', 'BA', 'RVMD', 'HSY', 'HTZ', 'MO', 'SPG', 'ERIC', 'WMB', 'GEN', 'OSCR', 'HPQ', 'ICE', 'TOL', 'RBRK', 'NBIX', 'PSX', 'ADI', 'FIVN', 'DHI', 'CSX', 'FERG', 'RKT', 'LSTR', 'IBN', 'PHM', 'BROS', 'RL', 'ALGM', 'FLUT', 'DDOG', 'SPOT', 'QCOM', 'NICE', 'MELI', 'PATK', 'ROK', 'HCA', 'WRB', 'SYK', 'FROG', 'ISRG', 'RTX', 'NSP', 'TLN', 'IONS', 'PEG', 'LEN', 'DPZ', 'AAL', 'LCII', 'ON', 'SAIL', 'IVZ', 'THC', 'EPD', 'DIN', 'KKR', 'AIT', 'ENPH', 'KFRC', 'SAIA', 'EXPE', 'LECO', 'MDGL', 'UWMC', 'VST', 'EMB', 'ITUB', 'UL', 'FWRD', 'STNE', 'LMND', 'INGM', 'IBP', 'PLTR', 'JLL', 'CORT', 'BMY', 'WAL', 'ARCB', 'TKO', 'VVV', 'DVN', 'BF.B', 'UAL', 'TTD', 'FTI', 'INTR', 'TT', 'SGI', 'DKS', 'XRX', 'VSXY', 'TROW', 'GME', 'CELH', 'CHRW', 'OKTA', 'COIN', 'DECK', 'ABBV', 'RBC', 'FND', 'WYNN', 'B', 'MDT', 'NVR', 'FFIV', 'LNG', 'SFM', 'CRSR', 'KMX', 'CAG', 'MOV', 'HAPN', 'UPST', 'CGNX', 'CRUS', 'ARWR', 'KGC', 'CPB', 'CROX', 'THO', 'COUR', 'WDC', 'LPLA', 'WFC', 'TWLO', 'SMMT', 'LUV', 'CAVA', 'HEI', 'LULU', 'MPC', 'APTV', 'HOG', 'KBH', 'DAL', 'BBD', 'UHS', 'IBKR', 'AFRM', 'NTNX', 'TXRH', 'BSX', 'MDLZ', 'DRVN', 'TPR', 'CVNA', 'MPWR', 'WULF', 'TGT', 'PLD', 'MPNGY', 'AUGO', 'GIS', 'AEM', 'FTAI', 'ET', 'BLDR', 'MS', 'SOFI', 'BX', 'PRU', 'CDNS', 'APLD', 'JCI', 'D', 'CRDO', 'MSFT', 'ASML', 'SMCI', 'TEVA', 'NTRS', 'CACC', 'NTAP', 'MUSA', 'TEM', 'GAP', 'ENTG', 'AMT', 'HOOD', 'NEM', 'S', 'LVS', 'NEE', 'BIO', 'NVDA', 'LAD', 'TTWO', 'LNC', 'FSUGY', 'BBAR', 'CLX', 'FMS', 'EMN', 'GROV', 'LOVE', 'SIEGY', 'MT', 'VKTX', 'JPM', 'PEGA', 'JBHT', 'STT', 'ONON', 'BE', 'SNOW', 'PSKY', 'ARRY', 'DLR', 'PUBM', 'AMP', 'GPI', 'QRVO', 'UI', 'SAH', 'UNFI', 'AU', 'NET', 'STX', 'AEO', 'APP', 'GEV', 'CIEN', 'CCJ', 'TPL', 'MRVL', 'AXON', 'WOOF', 'TSM', 'META', 'LCID', 'GCO', 'NXT', 'PH', 'CC', 'FRHC', 'SFD', 'CYH', 'HDB', 'FIGR', 'VLO', 'BLSH', 'BAND', 'FSLY', 'MTN', 'BWXT', 'KUBTY', 'TER', 'RMBS', 'P', 'PENN', 'CORZ', 'SHAK', 'OC', 'BULL', 'LOPE', 'EXTR', 'MGA', 'CEG', 'MGNI', 'C', 'AN', 'ARW', 'CRWD', 'SAFRY', 'KNX', 'CWH', 'DELL', 'UAA', 'ALSN', 'MAN', 'WPM', 'NRG', 'FSLR', 'AGCO', 'MTSI', 'AMD', 'CNH', 'KEYS', 'PM', 'TMDX', 'DASH', 'ORCL', 'MLKN', 'JBS', 'MU', 'PAAS', 'SNPS', 'ELAN', 'AG', 'AVGO', 'WING', 'RLX', 'GLXY', 'POWL', 'WWD', 'TTMI', 'MGM', 'U', 'SCHW', 'BIRK', 'ALNY', 'VRT', 'FTNT', 'FORM', 'LEA', 'SNX', 'JBL', 'IONQ', 'PANW', 'VICR', 'CPNG', 'DUOL', 'BKNG', 'AA', 'SITM', 'SNDK', 'OPEN', 'MRAM', 'NOK', 'LSCC', 'DVA', 'HUT', 'GRAB', 'FRPT', 'HPE', 'ETD', 'LITE', 'RGTI', 'HOV', 'STLA', 'WEN', 'LKQ', 'ALK', 'VIAV', 'DE', 'FVRR', 'CF', 'AXSM', 'ETN', 'GE', 'NVT', 'AKAM', 'GLW', 'PDD', 'MWH', 'CZR', 'DOCN', 'CSIQ', 'ATI', 'UHAL', 'AEIS', 'F', 'SCCO', 'BJRI', 'APH', 'BAC', 'UBER', 'NTR', 'CAT', 'MOD', 'FUTU', 'FPS', 'ANET', 'HL', 'PPC', 'SMTC', 'MLCO', 'RIVN', 'QBTS', 'BW', 'RKLB', 'PL', 'CHGG', 'CSCO', 'SOUN', 'BWA', 'INTC', 'ALM', 'IRDM', 'OKLO', 'PRIM', 'LZB', 'FCEL', 'AEHR', 'FCX', 'LRCX', 'AAOI', 'AAON', 'MKSI', 'ARM', 'ASTS', 'NBIS', 'ALAB', 'KTOS', 'CAR', 'IREN', 'CLS', 'ABT', 'CDE', 'INSM', 'COHR', 'ONTO', 'PWR', 'PLUG', 'EAT', 'DXCM', 'GOOGL', 'JD', 'AMAT', 'KLAC', 'ABBNY', 'CRWV', 'BURL', 'GOOG', 'JBLU', 'CW', 'BHE', 'LEU', 'VALE', 'SANM', 'NFLX', 'FIX', 'BABA', 'GBX', 'FN', 'BHP', 'SMR', 'STRL', 'GM', 'HWM', 'AVAV', 'CRS', 'BLDP', 'CMG', 'EME', 'ECG', 'FLEX', 'CTVA', 'DY', 'RIO', 'RAIL', 'SE', 'MOS', 'CBRS', 'CIFR', 'MTZ', 'DIDIY', 'IESC', 'FMC' ];
+    // DEFERRED_UNTIL_200_BARS: AXM | SPCX (139 bars, $151.91, Vol 107.29M) | ECHO (132 bars, $99.87, Vol 3.51M) | VSXY (147 bars, $76.25, Vol 2.17M) | HAPN (134 bars, $14.21, Vol 1.59M) | P (178 bars, $138.93, Vol 3.11M) | CBRS (159 bars, $113.83, Vol 10.47M) | ANT (28 bars, $155.19, hasEr=false) | VYLR (63 bars, $65.01, Vol 4.43M) | HONA (129 bars, $170.19, Vol 3.25M) | FDXF (148 bars, $120.38, Vol 1.13M) | VMRK (94 bars, $67.02, Vol 4.97M) | SKYD (60 bars, $8.14, Vol 20.61M)
+    const tickers = [ 'MAR', 'HAS', 'HLT', 'EXLS', 'TW', 'DXC', 'PAYC', 'CTSH', 'EPAM', 'ACN', 'ASO', 'MA', 'GLOB', 'V', 'CTAS', 'ADP', 'CME', 'MAS', 'ELV', 'H', 'ALL', 'WH', 'KD', 'AXP', 'IT', 'EXEL', 'TJX', 'PTC', 'VMC', 'TD', 'NVS', 'UPS', 'COST', 'TRV', 'DOCS', 'ANF', 'COKE', 'CAH', 'PAYX', 'AIG', 'PCOR', 'MEDP', 'BSY', 'VEEV', 'PEP', 'VIK', 'URBN', 'MSCI', 'EIX', 'MFC', 'FITB', 'HD', 'SONY', 'VFC', 'FBIN', 'EBAY', 'AXTA', 'NUE', 'CSGP', 'ZION', 'NOC', 'SOLS', 'MANH', 'BNS', 'DOCU', 'BUD', 'RYAN', 'KVYO', 'CVX', 'PPG', 'INTU', 'WM', 'COP', 'CVS', 'NCNO', 'GWRE', 'STZ', 'LMT', 'ASND', 'KDP', 'LEVI', 'SITE', 'UNP', 'MLM', 'ITW', 'MCD', 'CASY', 'ORI', 'MNST', 'HUBS', 'TEAM', 'FDX', 'GWW', 'CART', 'ETSY', 'HALO', 'BLK', 'CM', 'UNH', 'PINS', 'RY', 'KMB', 'CDW', 'WMT', 'TSN', 'ODFL', 'CHD', 'NOW', 'AZO', 'ADSK', 'PR', 'NIQ', 'FICO', 'QSR', 'SLB', 'GD', 'CHKP', 'NDAQ', 'SN', 'RDY', 'MSI', 'WSM', 'EQH', 'CSL', 'BJ', 'WSO', 'RH', 'XEL', 'NXPI', 'RBLX', 'RF', 'MET', 'MMM', 'BMO', 'TOST', 'BP', 'ULTA', 'ROST', 'FAST', 'NSC', 'ED', 'FOXA', 'WDAY', 'NKE', 'CAI', 'CBOE', 'TMO', 'ILMN', 'RCL', 'CCL', 'NTRA', 'AZN', 'HBAN', 'AAP', 'ALLY', 'TSLA', 'RXO', 'ADBE', 'DHR', 'CHYM', 'STLD', 'SBUX', 'CMI', 'ABNB', 'LYV', 'MCK', 'AER', 'SGRY', 'ZTS', 'KR', 'CLF', 'CB', 'SHW', 'SJM', 'HON', 'BBY', 'ELF', 'A', 'CPRT', 'DKNG', 'SO', 'PNC', 'LYFT', 'USB', 'USFD', 'YUM', 'BNY', 'VTRS', 'RNG', 'KRMN', 'TFC', 'DT', 'XOM', 'XPO', 'IOT', 'CFG', 'CL', 'AEP', 'AOS', 'GDDY', 'SHEL', 'DLO', 'W', 'PCG', 'CVLT', 'NTSK', 'PGR', 'CARR', 'TXN', 'TRP', 'DUK', 'LII', 'CPAY', 'TDG', 'BAH', 'KMI', 'AS', 'ESTC', 'SPHR', 'ZS', 'DGX', 'BBIO', 'KO', 'MTDR', 'IDXX', 'CHWY', 'LLY', 'DIS', 'MOH', 'MCO', 'ROL', 'SWKS', 'JHX', 'EMR', 'DRI', 'RPM', 'TRGP', 'Z', 'MDB', 'PLNT', 'LIN', 'LAZ', 'FIG', 'MCHP', 'COR', 'PNFP', 'HRB', 'GTLB', 'FOUR', 'NSIT', 'URI', 'NCLH', 'HAL', 'FIVE', 'PG', 'CNC', 'AAPL', 'BAM', 'FHN', 'EXC', 'MPLX', 'SIG', 'ARES', 'GH', 'CRM', 'ENB', 'AMGN', 'PSA', 'CAKE', 'BTI', 'LH', 'LOW', 'HRL', 'AMZN', 'ECL', 'MRK', 'ZBH', 'TAP', 'CLH', 'SEDG', 'MTB', 'ORLY', 'KHC', 'SYY', 'GS', 'OKE', 'RHI', 'SG', 'NU', 'RDDT', 'CBRE', 'GMED', 'PODD', 'HUM', 'EL', 'BA', 'RVMD', 'HSY', 'MO', 'SPG', 'WMB', 'GEN', 'OSCR', 'HPQ', 'ICE', 'TOL', 'RBRK', 'NBIX', 'PSX', 'ADI', 'FIVN', 'DHI', 'CSX', 'FERG', 'RKT', 'IBN', 'PHM', 'BROS', 'RL', 'ALGM', 'FLUT', 'DDOG', 'SPOT', 'QCOM', 'MELI', 'ROK', 'HCA', 'WRB', 'SYK', 'FROG', 'ISRG', 'RTX', 'TLN', 'IONS', 'PEG', 'LEN', 'DPZ', 'AAL', 'ON', 'SAIL', 'IVZ', 'THC', 'EPD', 'KKR', 'ENPH', 'SAIA', 'EXPE', 'MDGL', 'VST', 'UL', 'LMND', 'INGM', 'PLTR', 'JLL', 'CORT', 'BMY', 'WAL', 'TKO', 'VVV', 'DVN', 'UAL', 'TTD', 'FTI', 'TT', 'SGI', 'DKS', 'TROW', 'GME', 'CELH', 'CHRW', 'OKTA', 'COIN', 'DECK', 'ABBV', 'RBC', 'FND', 'WYNN', 'B', 'MDT', 'FFIV', 'LNG', 'SFM', 'KMX', 'CAG', 'UPST', 'CGNX', 'ARWR', 'KGC', 'CPB', 'CROX', 'WDC', 'LPLA', 'WFC', 'TWLO', 'LUV', 'CAVA', 'HEI', 'LULU', 'MPC', 'APTV', 'HOG', 'KBH', 'DAL', 'UHS', 'IBKR', 'AFRM', 'NTNX', 'TXRH', 'BSX', 'MDLZ', 'TPR', 'CVNA', 'MPWR', 'TGT', 'PLD', 'GIS', 'AEM', 'FTAI', 'ET', 'BLDR', 'MS', 'SOFI', 'BX', 'PRU', 'CDNS', 'JCI', 'D', 'CRDO', 'MSFT', 'ASML', 'SMCI', 'TEVA', 'NTRS', 'NTAP', 'MUSA', 'TEM', 'GAP', 'ENTG', 'AMT', 'HOOD', 'NEM', 'S', 'LVS', 'NEE', 'NVDA', 'TTWO', 'LNC', 'CLX', 'FMS', 'EMN', 'MT', 'VKTX', 'JPM', 'PEGA', 'JBHT', 'STT', 'ONON', 'BE', 'SNOW', 'DLR', 'AMP', 'AU', 'NET', 'STX', 'AEO', 'APP', 'GEV', 'CIEN', 'CCJ', 'TPL', 'MRVL', 'AXON', 'TSM', 'META', 'NXT', 'PH', 'SFD', 'HDB', 'FIGR', 'VLO', 'BLSH', 'FSLY', 'MTN', 'BWXT', 'TER', 'RMBS', 'PENN', 'SHAK', 'OC', 'EXTR', 'MGA', 'CEG', 'MGNI', 'C', 'CRWD', 'KNX', 'DELL', 'WPM', 'NRG', 'FSLR', 'MTSI', 'AMD', 'KEYS', 'PM', 'DASH', 'ORCL', 'MLKN', 'JBS', 'MU', 'PAAS', 'SNPS', 'ELAN', 'AVGO', 'WING', 'POWL', 'WWD', 'TTMI', 'MGM', 'U', 'SCHW', 'BIRK', 'ALNY', 'VRT', 'FTNT', 'FORM', 'SNX', 'JBL', 'IONQ', 'PANW', 'CPNG', 'DUOL', 'BKNG', 'AA', 'SITM', 'SNDK', 'LSCC', 'HUT', 'HPE', 'LITE', 'LKQ', 'ALK', 'VIAV', 'DE', 'CF', 'AXSM', 'ETN', 'GE', 'NVT', 'AKAM', 'GLW', 'PDD', 'MWH', 'CZR', 'DOCN', 'ATI', 'AEIS', 'F', 'SCCO', 'APH', 'BAC', 'UBER', 'NTR', 'CAT', 'MOD', 'FUTU', 'FPS', 'ANET', 'SMTC', 'RIVN', 'RKLB', 'CSCO', 'BWA', 'INTC', 'OKLO', 'PRIM', 'AEHR', 'FCX', 'LRCX', 'AAOI', 'AAON', 'MKSI', 'ARM', 'ASTS', 'NBIS', 'ALAB', 'KTOS', 'IREN', 'CLS', 'ABT', 'INSM', 'COHR', 'ONTO', 'PWR', 'EAT', 'DXCM', 'GOOGL', 'JD', 'AMAT', 'KLAC', 'CRWV', 'BURL', 'GOOG', 'CW', 'SANM', 'NFLX', 'FIX', 'BABA', 'FN', 'BHP', 'STRL', 'GM', 'HWM', 'AVAV', 'CRS', 'CMG', 'EME', 'FLEX', 'DY', 'RIO', 'SE', 'MOS', 'MTZ', 'ROIV', 'MDLN', 'CRH', 'Q', 'XYZ', 'JEF', 'CMC', 'LW', 'PENG', 'AFL', 'APD', 'ALB', 'ALGN', 'ALLE', 'LNT', 'AMCR', 'AEE', 'AWK', 'AME', 'AON', 'APA', 'APO', 'ACGL', 'ADM', 'AJG', 'AIZ', 'T', 'ATO', 'BKR', 'BALL', 'BAX', 'BDX', 'BIIB', 'BR', 'BRO', 'BG', 'BXP', 'CPT', 'COF', 'CNP', 'CRL', 'CHTR', 'CI', 'CMS', 'CMCSA', 'COO', 'CCI', 'FANG', 'DG', 'DLTR', 'DOV', 'DOW', 'DTE', 'DD', 'EW', 'ETR', 'EOG', 'EQT', 'EFX', 'EQIX', 'ESS', 'EG', 'EVRG', 'ES', 'EXE', 'EXPD', 'EXR', 'FDS', 'FIS', 'FE', 'FISV', 'FTV', 'FOX', 'BEN', 'GRMN', 'GEHC', 'GNRC', 'GPC', 'GILD', 'GPN', 'HIG', 'DOC', 'HSIC', 'HST', 'HUBB', 'HII', 'IBM', 'IEX', 'INCY', 'IR', 'IFF', 'IP', 'INVH', 'IQV', 'IRM', 'JKHY', 'J', 'JNJ', 'KEY', 'KIM', 'LHX', 'LDOS', 'L', 'LYB', 'MRSH', 'MKC', 'MTD', 'MAA', 'MRNA', 'NWSA', 'NWS', 'NI', 'NDSN', 'OXY', 'OMC', 'OTIS', 'PCAR', 'PKG', 'PYPL', 'PNR', 'PFE', 'PNW', 'PPL', 'PFG', 'RJF', 'O', 'REG', 'REGN', 'RSG', 'RMD', 'RVTY', 'ROP', 'SPGI', 'SBAC', 'SRE', 'SW', 'SNA', 'SWK', 'STE', 'SYF', 'TMUS', 'TEL', 'TDY', 'TXT', 'TSCO', 'TRMB', 'TYL', 'UDR', 'VTR', 'VLTO', 'VRSN', 'VRSK', 'VZ', 'VRTX', 'VICI', 'WAB', 'WAT', 'WEC', 'WELL', 'WST', 'WY', 'WTW', 'XYL', 'ZBRA', 'SHOP', 'CCEP', 'TRI', 'FER', 'MSTR' ];
 
     const RISK_FREE_RATE = 0.0445; // 3M T-bill benchmark rate
     const SECTOR_ETF_MAP = {
@@ -1190,7 +1191,9 @@
         }
       }
 
-      const avgVol30 = candles.slice(-30).reduce((s, c) => s + c.volume, 0) / Math.min(30, candles.length);
+      const tail30 = candles.slice(-30);
+      const avgVol30 = tail30.reduce((s, c) => s + (c.volume || 0), 0) / Math.min(30, candles.length);
+      const avgDollarVol30 = tail30.reduce((s, c) => s + ((c.volume || 0) * c.close), 0) / Math.min(30, candles.length);
 
       return {
         barCount: candles.length,
@@ -1209,7 +1212,6 @@
         low52w,
         upDownVol20,
         upDownVol60,
-        upDownVol60,
         avgVol5,
         avgVol20,
         maxVolLast3d,
@@ -1222,6 +1224,7 @@
         weeklySzs,
         peadMetrics,
         avgVol30,
+        avgDollarVol30,
         returns90,
         closeByDate
       };
@@ -2254,7 +2257,9 @@
       };
 
       const avgVol = erData.avg30_volume || (ohlcv ? ohlcv.avgVol30 : 0);
-      const isLiquid = avgVol >= 1000000 && price >= 15;
+      const avgDollarVol = (ohlcv && ohlcv.avgDollarVol30 > 0) ? ohlcv.avgDollarVol30 : (avgVol * price);
+      const passesLiquidity = avgVol >= 1000000 || (avgDollarVol >= 100000000 && avgVol >= 100000);
+      const isLiquid = passesLiquidity && price >= 12;
       const impOverAvg4Q = (erData.straddlePct && erData.avg4Q && erData.avg4Q > 0)
         ? erData.straddlePct / erData.avg4Q
         : null;
@@ -2669,8 +2674,8 @@
           : (bestSupport !== null);
       const zeroSizeBlock = usesSharesMath ? (shares === 0) : (lots === 0);
       const hasTier1Block = quarReasons.length > 0 ||
-        price < 15 ||
-        avgVol < 1000000 ||
+        price < 12 ||
+        !passesLiquidity ||
         !zonePresentForMode ||
         (candidateSetup === 'MIRROR-SHORT' && supCollision) ||
         stopTooWide ||
@@ -2775,8 +2780,8 @@
       };
       const qualityVolPts = () => {
         if (usesSharesMath) {
-          if (atrExErPct !== null && atrExErPct >= 2.0 && atrExErPct <= 5.0 && avgVol >= 2000000) return 10;
-          if (atrExErPct !== null && (atrExErPct < 2.0 || (atrExErPct > 5.0 && atrExErPct <= 6.5)) && avgVol >= 1000000) return 5;
+          if (atrExErPct !== null && atrExErPct >= 2.0 && atrExErPct <= 5.0 && (avgVol >= 2000000 || avgDollarVol >= 250000000)) return 10;
+          if (atrExErPct !== null && (atrExErPct < 2.0 || (atrExErPct > 5.0 && atrExErPct <= 6.5)) && passesLiquidity) return 5;
           return 0;
         }
         return volEdgePts(10);
@@ -2914,8 +2919,8 @@
       let noneReasonDetail = '';
       if (setupMode === 'NONE') {
         const fails = [];
-        if (price < 15) fails.push({ tag: 'Px<$15', msg: `Price $${price.toFixed(2)} < $15` });
-        if (avgVol < 1000000) fails.push({ tag: 'Vol<1M', msg: `Avg30 Vol ${Math.round(avgVol).toLocaleString()} < 1,000,000` });
+        if (price < 12) fails.push({ tag: 'Px<$12', msg: `Price $${price.toFixed(2)} < $12` });
+        if (!passesLiquidity) fails.push({ tag: 'Vol<1M', msg: `Avg30 Vol ${Math.round(avgVol).toLocaleString()} < 1,000,000 (& $${(avgDollarVol / 1e6).toFixed(1)}M/d < $100M/d)` });
         if (highRvScoreBlock) fails.push({ tag: 'HighRV', msg: `RV_exER ${rvExEr.toFixed(1)}% > 100% excluded from Ready / Score>70+` });
         if (candidateSetup === 'MIRROR-SHORT') {
           if (bestSupply === null) fails.push({ tag: 'NoSupZone', msg: 'No reachable overhead Supply / declining MA resistance' });
@@ -2947,7 +2952,7 @@
       if (isBlueSky) tickerFlags.push('BlueSky');
       if (isOpenAir) tickerFlags.push('OpenAir');
       if (structureMode === 'SHARES' && candidateSetup === 'CROSS-ER') tickerFlags.push('Use Options (ER Gap)');
-      if ((isBearSympathy && avgVol < 5000000) || (!usesSharesMath && avgVol < 2000000)) tickerFlags.push('LowVol');
+      if ((usesSharesMath && isBearSympathy && avgVol < 5000000 && avgDollarVol < 250000000) || (!usesSharesMath && avgVol < 2000000)) tickerFlags.push('LowVol');
       if (!isBearSympathy) {
         if (analyst.ptCount >= 2 && analyst.ptMedian !== null && supplyTargetPx !== null && analyst.ptMedian < supplyTargetPx) tickerFlags.push('PT<Supply');
         if (analyst.revDown > analyst.revUp) tickerFlags.push('PT-Cut');
